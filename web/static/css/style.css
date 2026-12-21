@@ -5569,6 +5569,8 @@ body.maps strong.climates-tip-line {
 .trajectory-dot { fill: #ece7dd; }
 .trajectory-cursor { stroke: rgb(236 231 221 / 60%); }
 .trajectory-ring { fill: none; stroke: #ece7dd; stroke-width: 1.5; }
+.trajectory-observed { fill: none; stroke: rgb(236 231 221 / 45%); stroke-width: 0.8; }
+.trajectory-point { fill: #ece7dd; }
 
 .trajectory-caption {
   min-height: 2.6em;
@@ -5594,3 +5596,5 @@ body.maps strong.climates-tip-line {
 .trajectory-light .trajectory-dot { fill: #14202e; }
 .trajectory-light .trajectory-cursor { stroke: rgb(20 32 46 / 50%); }
 .trajectory-light .trajectory-ring { stroke: #14202e; }
+.trajectory-light .trajectory-observed { stroke: rgb(20 32 46 / 35%); }
+.trajectory-light .trajectory-point { fill: #14202e; }

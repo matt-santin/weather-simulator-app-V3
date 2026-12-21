@@ -15,7 +15,8 @@ Contrôle : médiane MAGICC v7.6 du fichier officiel des scénarios marqueurs (2
 Écrit figures/niveaux/cmip7_medium.png, cmip7_medium.csv (centiles par année, 1850-2300),
 cmip7_medium_dates.csv (centiles des années d'atteinte et probabilité d'atteinte avant 2100, par niveau) et
 web/static/geo/rechauffement.json (21/12/2026 : médiane, 17-83 % et 5-95 % de 1960 à 2100, le graphe « Une autre
-période » de la page de résultats, web/static/js/trajectory.js).
+période » de la page de résultats, web/static/js/trajectory.js ; avec la température mondiale observée, ERA5 annuel
+de Copernicus en écart à 1850-1900, data/c3s/PROVENANCE.md).
 """
 import json
 from pathlib import Path as P
@@ -36,6 +37,7 @@ Q = [0.05, 0.17, 0.33, 0.5, 0.67, 0.83, 0.95]
 NIVEAUX = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0]  # crans du site (src/app/niveaux.csv) ; 1,5 °C pour situer le climat actuel
 FIN = 2300
 WEB = ROOT / "web" / "static" / "geo" / "rechauffement.json"
+OBSERVE = ROOT / "data" / "c3s" / "GCH2025_Fig3a_timeseries_annual_global_temperature_anomalies_preindustrial_data.csv"
 
 
 def annuelle():
@@ -59,9 +61,12 @@ def main():
                         columns=[f"p{round(q * 100)}" for q in Q]).round(3)
     cent.to_csv(OUT / "cmip7_medium.csv")
     web = cent.loc[1960:2100]
+    obs = pd.read_csv(OBSERVE, comment="#").set_index("year").ano_pi.loc[1960:]
     WEB.write_text(json.dumps({"source": "ScenarioMIP-CMIP7 Medium, FaIR 2.2 (figures/niveaux/cmip7_medium.py)",
                                "years": web.index.tolist(),
-                               **{c: web[c].round(2).tolist() for c in ("p5", "p17", "p50", "p83", "p95")}},
+                               **{c: web[c].round(2).tolist() for c in ("p5", "p17", "p50", "p83", "p95")},
+                               "observed": {"source": "ERA5, Copernicus Climate Change Service",
+                                            "years": obs.index.tolist(), "values": obs.round(2).tolist()}},
                               separators=(",", ":")))
 
     lignes = []

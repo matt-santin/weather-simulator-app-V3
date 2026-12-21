@@ -2,7 +2,8 @@
  * The chart of the periods of the results page (21/12/2026): the global
  * warming under the policies in force in 2025 (ScenarioMIP-CMIP7 Medium,
  * FaIR; web/static/geo/rechauffement.json, figures/niveaux/cmip7_medium.py),
- * its median and its 17-83 % and 5-95 % ranges, then the climates the site
+ * its median and its 17-83 % and 5-95 % ranges, the observed global warming
+ * year by year (ERA5, Copernicus, data/c3s), then the climates the site
  * serves: one column a decade, with the median and the 17-83 % range of its
  * middle year, and the world after, at the right of 2100.
  *
@@ -99,12 +100,20 @@ export function drawTrajectory(holder, caption, data, { climates, past, onYear, 
     svg.append(node("circle", { cx: middle, cy: y(c.world), r: 3, class: "trajectory-dot" }));
   }
 
+  // The past, year by year: the observed global warming.
+  const o = data.observed ?? { years: [], values: [] };
+  svg.append(node("path", { d: path(o.years.map((year, k) => [year, o.values[k]])), class: "trajectory-observed" }));
+  for (const [k, year] of o.years.entries()) {
+    svg.append(node("circle", { cx: x(year), cy: y(o.values[k]), r: 2, class: "trajectory-point" }));
+  }
+
   const cursor = node("line", { y1: M.top, y2: H - M.bottom, class: "trajectory-cursor", visibility: "hidden" });
   const ring = node("circle", { r: 5, class: "trajectory-ring", visibility: "hidden" });
   svg.append(cursor, ring);
   holder.replaceChildren(svg);
 
-  const median = (year) => data.p50[data.years.indexOf(year)];
+  // Where a year of the past is marked: its observed value, else the median.
+  const heightOf = (year) => (o.years.includes(year) ? o.values[o.years.indexOf(year)] : data.p50[data.years.indexOf(year)]);
   let chosen = null; // { kind: "year" | "climate", value }
 
   function pointer(event) {
@@ -131,10 +140,11 @@ export function drawTrajectory(holder, caption, data, { climates, past, onYear, 
       cursor.setAttribute("x1", x(shown.value));
       cursor.setAttribute("x2", x(shown.value));
       ring.setAttribute("cx", x(shown.value));
-      ring.setAttribute("cy", y(median(shown.value) ?? 0));
+      ring.setAttribute("cy", y(heightOf(shown.value) ?? 0));
       cursor.setAttribute("visibility", "visible");
       ring.setAttribute("visibility", "visible");
-      caption.textContent = String(shown.value);
+      const k = o.years.indexOf(shown.value);
+      caption.textContent = k < 0 ? String(shown.value) : words.yearCaption(shown.value, o.values[k]);
       return;
     }
     const c = columns.find((column) => column.id === shown.value);

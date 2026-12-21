@@ -140,18 +140,21 @@ export const texts = {
   // past or a climate of the future on the warming of Europe.
   periodChart: {
     label:
-      "Réchauffement mondial depuis 1850-1900 avec les politiques climatiques en vigueur en 2025 : médiane et " +
-      "fourchettes de 1960 à 2100, puis les climats proposés par le site, une colonne par décennie, et le monde d'après.",
+      "Réchauffement mondial depuis 1850-1900 : observé année par année jusqu'en 2025, puis avec les politiques " +
+      "climatiques en vigueur en 2025, médiane et fourchettes jusqu'en 2100, puis les climats proposés par le site, une colonne par décennie, et le monde d'après.",
     world: "Réchauffement mondial (°C)",
     title: (place) => `Une autre période à ${place}`,
     hint: "Cliquez sur une année passée ou sur une décennie.",
     after: "Après",
+    // A year of the past under the pointer, with its observed global warming.
+    yearCaption: (year, value) => `${year} : monde à ${degrees(value)} (observé)`,
     // Under the chart, the climate under the pointer: its median warming and 17-83 % range.
     climateCaption: (name, world, low, high) =>
       `${name} : ${degrees(world)} selon la médiane, entre ${degrees(low)} et ${degrees(high)}.`,
     note:
-      "Scénario des politiques climatiques en vigueur en 2025 (Medium de CMIP7, modèle FaIR). Bande foncée : " +
-      "deux chances sur trois ; bande claire : neuf chances sur dix.",
+      "Points : réchauffement mondial observé (ERA5, Copernicus). Courbe : scénario des politiques climatiques en " +
+      "vigueur en 2025 (Medium de CMIP7, modèle FaIR) ; bande foncée : deux chances sur trois ; bande claire : " +
+      "neuf chances sur dix.",
   },
 
   form: {
