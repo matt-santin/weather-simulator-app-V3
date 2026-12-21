@@ -4594,53 +4594,6 @@ body.results .provenance {
   color: var(--ink-soft);
 }
 
-/* The same season in the other warming levels: a row of small pills. */
-.summary-levels {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: calc(var(--space) * 2);
-  max-width: none;
-  margin: calc(var(--space) * 3) 0 0;
-  color: var(--ink-soft);
-}
-
-.summary-levels[hidden] {
-  display: none;
-}
-
-.summary-levels-label {
-  margin-right: var(--space);
-}
-
-.level-pill {
-  padding: 0.3rem 0.8rem;
-  border: 1px solid var(--cool);
-  border-radius: 999px;
-  background: #fff;
-  color: var(--cool);
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
-.level-pill:hover,
-.level-pill:focus-visible {
-  background: var(--cool);
-  color: #fff;
-}
-
-.level-pill:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.level-pill-current {
-  background: var(--cool);
-  color: #fff;
-  cursor: default;
-}
-
 .summary-kind .link {
   margin-left: calc(var(--space) * 2);
 }

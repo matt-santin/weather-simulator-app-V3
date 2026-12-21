@@ -436,9 +436,6 @@ export const texts = {
       `Un ${singular} ${kind.toLowerCase()} tiré au hasard dans ${texts.climate.levelWindow[id]}${when}.`,
     levelFixed: (kind, epoch, when) => `${kind} ${epoch}${when}.`,
     levelOnly: (id, when) => `${capital(texts.climate.levelWindow[id])}${when}.`,
-    // The level switch under the summary of a season of a level (results.js, offerLevels).
-    levelOther: (singular, kind) => `Le même ${singular}${kind ? ` ${kind.toLowerCase()}` : ""} dans un autre climat :`,
-    levelShort: climates((d) => String(d), "Monde d'après"),
     redrawLevel: (singular, kind) => `Un autre ${singular}${kind ? ` ${kind.toLowerCase()}` : ""}`,
     redrawLevelTitle: "Une autre saison du même type, dans le même climat",
     // The title of a season of a climate of the future: "Été, années 2070, à Paris".

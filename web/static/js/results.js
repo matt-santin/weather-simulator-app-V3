@@ -174,7 +174,6 @@ function showKind(config) {
     summaryKindText.textContent = !known
       ? words.levelOnly(epoch.id, when)
       : drawn ? words.levelDrawn(singular, label, epoch.id, when) : words.levelFixed(label, of, when);
-    offerLevels(config, epoch, known ? kind : null);
   } else {
     summaryKindText.textContent = drawn
       ? words.drawn(words.seasons[season][0], label, of, epoch.first, epoch.last)
@@ -255,12 +254,6 @@ function trajectories() {
 }
 
 /**
- * The same season in the other levels (19/12/2026): one button per level, the
- * one shown marked. A click draws a season of the same kind in that level (the
- * record or the extreme day being the level's own), or any season of it when
- * the page has no kind.
- */
-/**
  * The same season in another climate: a season of `target` drawn as `kind`
  * (its extreme day with it), or any season of it when there is no kind; the
  * button stays off when there is none.
@@ -287,29 +280,6 @@ async function drawInLevel(config, target, kind, button) {
   } catch {
     button.disabled = true;
   }
-}
-
-function offerLevels(config, epoch, kind) {
-  const holder = document.getElementById("summary-levels");
-  const season = document.body.dataset.season;
-  const words = texts.summary;
-  const levels = config.epochs.filter(isLevel);
-  if (!holder || levels.length < 2) return;
-  const go = (button, target) => drawInLevel(config, target, kind, button);
-  const label = kindLabels(season)[kind];
-  holder.replaceChildren(
-    el("span", { className: "summary-levels-label", text: words.levelOther(words.seasons[season][0], DRAWN.includes(kind) ? label : "") }),
-    ...levels.map((level) => {
-      const name = words.levelShort[level.id] ?? level.id;
-      if (level.id === epoch.id) {
-        return el("span", { className: "level-pill level-pill-current", text: name, attrs: { "aria-current": "true" } });
-      }
-      const button = el("button", { className: "level-pill", text: name, attrs: { type: "button" } });
-      button.addEventListener("click", () => go(button, level));
-      return button;
-    }),
-  );
-  holder.hidden = false;
 }
 
 function levelOf(config) {
