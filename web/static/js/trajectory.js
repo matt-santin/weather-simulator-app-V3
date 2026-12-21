@@ -24,8 +24,9 @@ const X1 = 2100;
 const Y0 = 0;
 const Y1 = 5.6;
 const PRESENT = 2025;
-// The colour of the curve: dark on the white card of the results page, light on a dark page.
-const ACCENT = { light: "#c0611a", dark: "#f2a65a" };
+// The colour of the curve (21/12/2026: the blue of figures/niveaux/cmip7_medium.png): dark on the white card of the
+// results page, light on a dark page.
+const ACCENT = { light: "#2a6fb0", dark: "#7fb2e5" };
 
 const x = (year) => M.left + ((year - X0) / (X1 - X0)) * (W - M.left - M.right);
 const y = (value) => H - M.bottom - ((value - Y0) / (Y1 - Y0)) * (H - M.top - M.bottom);
