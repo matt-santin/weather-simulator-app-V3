@@ -140,32 +140,18 @@ export const texts = {
   // past or a climate of the future on the warming of Europe.
   periodChart: {
     label:
-      "Réchauffement de l'Europe depuis 1850-1900 : années observées de 1970 à 2025, puis quatre scénarios " +
-      "d'émissions et les climats proposés par le site.",
-    europe: "Réchauffement en Europe (°C)",
+      "Réchauffement mondial depuis 1850-1900 avec les politiques climatiques en vigueur en 2025 : médiane et " +
+      "fourchettes de 1960 à 2100, puis les climats proposés par le site, une colonne par décennie, et le monde d'après.",
+    world: "Réchauffement mondial (°C)",
     title: (place) => `Une autre période à ${place}`,
-    hint: "Cliquez sur une année passée.",
-    scenarios: {
-      ssp126: "Émissions faibles", ssp245: "Émissions intermédiaires",
-      ssp370: "Émissions élevées", ssp585: "Émissions très élevées",
-    },
-    // Where today's policies lead (Climate Action Tracker 11/2026: +2.7 °C in
-    // 2100; UNEP 2025: +2.8 °C), between two of the scenarios.
-    policies: "La trajectoire des politiques climatiques actuelles se situe entre les émissions intermédiaires et élevées.",
-    // The band shown, named in full inside the chart; the others by their world
-    // warming in the column at the right, under its own title (20/12/2026).
-    bands: { actuel: "Climat actuel", p2: "Monde à +2 °C", p25: "Monde à +2,5 °C", p3: "Monde à +3 °C", p35: "Monde à +3,5 °C", p4: "Monde à +4 °C" },
-    world: "Monde",
-    bandsShort: { actuel: "actuel", p2: "+2 °C", p25: "+2,5 °C", p3: "+3 °C", p35: "+3,5 °C", p4: "+4 °C" },
-    // Under the chart, the band under the pointer: where Europe is in it.
-    bandCaption: (name, low, high) => {
-      const one = (v) => `+${Number(v).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
-      return `${name} : l'Europe y est entre ${one(low)} et ${one(high)} °C.`;
-    },
-    // Why the two do not agree, from the CMIP6 median of the IPCC Atlas (trajectoires.json, world).
-    gap: (europe) =>
-      "L'Europe se réchauffe plus vite que le monde : quand le monde atteint +2 °C, l'Europe est vers " +
-      `+${Number(europe).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} °C.`,
+    hint: "Cliquez sur une année passée ou sur une décennie.",
+    after: "Après",
+    // Under the chart, the climate under the pointer: its median warming and 17-83 % range.
+    climateCaption: (name, world, low, high) =>
+      `${name} : ${degrees(world)} selon la médiane, entre ${degrees(low)} et ${degrees(high)}.`,
+    note:
+      "Scénario des politiques climatiques en vigueur en 2025 (Medium de CMIP7, modèle FaIR). Bande foncée : " +
+      "deux chances sur trois ; bande claire : neuf chances sur dix.",
   },
 
   form: {
@@ -660,23 +646,22 @@ export const texts = {
     title: "Climats de Köppen-Geiger",
     switch: "Climat affiché",
     reference: "1991-2020 (observé)",
-    // The slider (17/12/2026): the past observed, then the world level of each
-    // notch, the first one being today's climate.
+    // The slider (21/12/2026): the past observed, then the climates of the
+    // future of the weather pages, each with its median world warming.
     past: (period) => `${period} (observé)`,
-    notch: (world, present) =>
-      `Monde à +${Number(world).toFixed(1).replace(".", ",")} °C${present ? " (climat actuel)" : ""}`,
-    notchShort: (world) => `+${Number(world).toFixed(1).replace(".", ",")} °C`,
+    climate: (name, world) => `${name} (monde à ${degrees(world)})`,
     // Under the name of the climate shown, on a line of its own (20/12/2026): the
     // name keeps to one line, the buttons under them do not move while it plays.
-    qualifier: { observed: "Observé", present: "Climat actuel", simulated: "Simulé" },
+    qualifier: { observed: "Observé", simulated: "Simulé" },
     play: "Faire défiler les climats",
     previous: "Climat précédent",
     next: "Climat suivant",
-    // A notch of the slider: each month by regression over every year of the
-    // simulation on its warming level (src/store/koppen.py, 17/12/2026).
-    level: (count, scenarios) =>
-      `Climat estimé à partir des ${count} années de la simulation (${scenarioOf(scenarios)}), ` +
-      "selon leur niveau de réchauffement : un climat plausible, pas une prévision.",
+    // A climate of the future: the map of the median world warming of the decade,
+    // each month by regression over every year of the simulation on its
+    // warming level (src/store/koppen.py, 17/12/2026; 21/12/2026).
+    level: (count, scenarios, world) =>
+      `Climat moyen d'un monde à ${degrees(world)}, le réchauffement médian de cette période, estimé à partir ` +
+      `des ${count} années de la simulation (${scenarioOf(scenarios)}) : un climat plausible, pas une prévision.`,
     loading: "Chargement des cartes des climats…",
     failed: "Les cartes des climats n'ont pas pu être chargées. Réessayez dans un instant.",
     mapLabel:

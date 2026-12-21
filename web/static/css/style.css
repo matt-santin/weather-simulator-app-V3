@@ -1266,13 +1266,20 @@ select:focus {
    it, when the world reaches it; then the season and the kind, the kind wider
    for its label "Un printemps plutôt…". On a phone the sentence goes under the
    climate, and the season and the kind share the line under it. */
+/* The slider takes the whole width (21/12/2026): eight notches, 2030 to 2090
+   and "Après", whose labels met in half of it; the climate chosen under it. */
 .dates.kinds {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr) minmax(0, 1fr) minmax(0, 1fr);
   grid-template-areas:
-    "epoch epoch when when"
+    "epoch epoch epoch epoch"
+    "when when when when"
     "season kind kind kind";
   gap: 0 calc(var(--space) * 6);
+}
+
+.dates.kinds .epoch-when {
+  margin-top: calc(var(--space) * -3);
 }
 
 .dates.kinds .field.epoch { grid-area: epoch; }
@@ -1399,6 +1406,11 @@ select:focus {
 
   .dates.kinds .epoch-when {
     margin-top: calc(var(--space) * -4);
+  }
+
+  .field.epoch .epoch-tick {
+    padding: 0;
+    font-size: 0.72rem;
   }
 }
 
@@ -5531,10 +5543,10 @@ body.maps strong.climates-tip-line {
   gap: calc(var(--space) * 3);
 }
 
-/* --- home: the chart of the periods (17/12/2026, mock-up) -------------------
+/* --- results: the chart of the periods (21/12/2026) ------------------------
  *
- * Pale lines on the night of the page; the bands of the future climates
- * barely there until the pointer is in one, the curves inside it thicker.
+ * The global warming under today's policies, its ranges in the accent, the
+ * columns of the climates barely there until the pointer is in one.
  */
 .trajectory-box {
   margin: 0 0 calc(var(--space) * 4);
@@ -5552,19 +5564,15 @@ body.maps strong.climates-tip-line {
 .trajectory-tick { fill: rgb(236 231 221 / 60%); font-size: 10px; font-family: var(--font); }
 .trajectory-axis { fill: rgb(236 231 221 / 75%); font-size: 10px; font-family: var(--font); font-weight: 600; }
 .trajectory-now { stroke: rgb(236 231 221 / 35%); stroke-dasharray: 3 3; }
-.trajectory-band { fill: rgb(236 231 221 / 5%); stroke: rgb(236 231 221 / 12%); transition: fill 120ms ease; }
-.trajectory-band.on { fill: rgb(236 231 221 / 18%); stroke: rgb(236 231 221 / 45%); }
-.trajectory-bandlabel { fill: rgb(236 231 221 / 70%); font-size: 10px; font-family: var(--font); pointer-events: none; }
-.trajectory-range { opacity: 0.12; }
-.trajectory-median { fill: none; stroke-width: 1.6; opacity: 0.8; }
-.trajectory-thick { fill: none; stroke-width: 4; stroke-linecap: round; }
-.trajectory-historical { fill: none; stroke: rgb(236 231 221 / 45%); stroke-width: 1.6; }
-.trajectory-observed { fill: none; stroke: rgb(236 231 221 / 45%); stroke-width: 0.8; }
-.trajectory-point { fill: #ece7dd; }
-.trajectory-future { opacity: 0.55; }
+.trajectory-decade { fill: rgb(236 231 221 / 3%); transition: fill 120ms ease; }
+.trajectory-decade.on { fill: rgb(236 231 221 / 16%); }
+.trajectory-wide { opacity: 0.14; }
+.trajectory-likely { opacity: 0.28; }
+.trajectory-median { fill: none; stroke-width: 2; }
+.trajectory-bar { stroke: #ece7dd; stroke-width: 1.4; }
+.trajectory-dot { fill: #ece7dd; }
 .trajectory-cursor { stroke: rgb(236 231 221 / 60%); }
 .trajectory-ring { fill: none; stroke: #ece7dd; stroke-width: 1.5; }
-.trajectory-legend text { font-size: 10px; font-family: var(--font); font-weight: 600; }
 
 .trajectory-caption {
   min-height: 2.6em;
@@ -5584,21 +5592,9 @@ body.maps strong.climates-tip-line {
 .trajectory-light .trajectory-tick { fill: rgb(20 32 46 / 60%); }
 .trajectory-light .trajectory-axis { fill: rgb(20 32 46 / 80%); }
 .trajectory-light .trajectory-now { stroke: rgb(20 32 46 / 30%); }
-.trajectory-light .trajectory-band { fill: rgb(20 32 46 / 3%); stroke: rgb(20 32 46 / 12%); }
-.trajectory-light .trajectory-band.on { fill: rgb(20 32 46 / 10%); stroke: rgb(20 32 46 / 40%); }
-.trajectory-light .trajectory-bandlabel { fill: rgb(20 32 46 / 70%); }
-/* The column of the world levels, at the right of the chart (20/12/2026). */
-.trajectory-world { fill: rgb(236 231 221 / 60%); font-size: 10px; font-family: var(--font); }
-.trajectory-world.on { fill: rgb(236 231 221 / 95%); font-weight: 600; }
-.trajectory-bracket { stroke: rgb(236 231 221 / 35%); stroke-width: 1.2; }
-.trajectory-light .trajectory-world { fill: rgb(20 32 46 / 60%); }
-.trajectory-light .trajectory-world.on { fill: rgb(20 32 46 / 95%); }
-.trajectory-light .trajectory-bracket { stroke: rgb(20 32 46 / 35%); }
-.trajectory-light .trajectory-range { opacity: 0.1; }
-.trajectory-light .trajectory-median { opacity: 0.9; }
-.trajectory-light .trajectory-historical { stroke: rgb(20 32 46 / 40%); }
-.trajectory-light .trajectory-observed { stroke: rgb(20 32 46 / 35%); }
-.trajectory-light .trajectory-point { fill: #14202e; }
+.trajectory-light .trajectory-decade { fill: rgb(20 32 46 / 2%); }
+.trajectory-light .trajectory-decade.on { fill: rgb(20 32 46 / 9%); }
+.trajectory-light .trajectory-bar { stroke: #14202e; }
+.trajectory-light .trajectory-dot { fill: #14202e; }
 .trajectory-light .trajectory-cursor { stroke: rgb(20 32 46 / 50%); }
 .trajectory-light .trajectory-ring { stroke: #14202e; }
-.trajectory-light .trajectory-future { opacity: 0.6; }

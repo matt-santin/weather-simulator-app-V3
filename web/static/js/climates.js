@@ -32,12 +32,9 @@ import { dominantSeason } from "./season.js";
 /** The width of the images painted, in pixels of the map drawn whole. */
 const BASE = 2400;
 const REFERENCE = "1991-2020";
-const DEFAULT = "w30";
-// The levels of the weather pages (src/app/levels.py) to the notch whose
-// European target is nearest to theirs (20/12/2026: the levels are centred on a
-// world warming; +2,5 and +3,5 °C fall between two notches): a link from a
-// result opens its climate.
-const NOTCH_OF = { old: "1970-1990", actuel: "w16", p2: "w20", p25: "w26", p3: "w30", p35: "w34", p4: "w40" };
+const DEFAULT = "d2070";
+// The old climate of the weather pages to its map.
+const NOTCH_OF = { old: "1970-1990" };
 // A notch every STEP ms while playing; the cache of painted maps, each about
 // 20 MB, is kept to a few.
 const STEP = 1100;
@@ -74,6 +71,7 @@ wireHints();
 const state = {
   meta: null,
   grids: {}, // period: Uint8Array of the classes
+  climates: {}, // a climate of the future (d2070, p4): its map of koppen.json
   images: new Map(), // period: canvas of the map drawn whole, BASE wide; the last CACHED used
   labels: [], // the periods in the order of the slider
   timer: null, // the player, while it plays
@@ -113,7 +111,18 @@ async function boot() {
     return;
   }
   const query = new URLSearchParams(window.location.search);
-  const labels = state.meta.periods.map((p) => p.label);
+  // The climates of the future of the weather pages (21/12/2026, src/app/levels.py):
+  // each shows the map of koppen.json whose world warming is nearest its median
+  // (within 0.1 °C: the maps go by 0.2 °C).
+  const notches = state.meta.periods.filter((p) => p.world !== undefined);
+  const climates = notches.length ? state.epochs.filter((e) => e.world != null && e.id !== "old") : [];
+  for (const climate of climates) {
+    const near = notches.reduce((best, p) => (Math.abs(p.world - climate.world) < Math.abs(best.world - climate.world) ? p : best));
+    state.climates[climate.id] = { ...near, label: climate.id, map: near.label, climate };
+    state.grids[climate.id] = state.grids[near.label];
+  }
+  const labels = [...state.meta.periods.filter((p) => p.world === undefined).map((p) => p.label),
+    ...climates.map((c) => c.id)];
   state.labels = labels;
   const asked = NOTCH_OF[query.get("epoque")] ?? query.get("epoque");
   state.period = labels.includes(asked) ? asked : DEFAULT;
@@ -227,45 +236,44 @@ function image(period) {
   return canvas;
 }
 
-/** The period of koppen.json of a label. */
+/** The period of a label: a past one of koppen.json, or a climate of the future and its map. */
 function periodOf(label) {
-  return state.meta.periods.find((p) => p.label === label);
+  return state.climates[label] ?? state.meta.periods.find((p) => p.label === label);
 }
 
-/** A climate over the slider: "1970-1990 (observé)", "Monde à +1,6 °C (climat actuel)". */
+/** A climate over the slider: "1970-1990 (observé)", "Années 2070 (monde à +2,6 °C)". */
 function optionOf(label) {
   const period = periodOf(label);
-  if (period?.world === undefined) return texts.climates.past(label);
-  return texts.climates.notch(period.world, label === state.labels.find((l) => periodOf(l)?.world !== undefined));
+  if (!period?.climate) return texts.climates.past(label);
+  return texts.climates.climate(texts.form.epochs[label] ?? label, period.climate.world);
 }
 
-/** A climate in a line of the panel or the tooltip: "1991-2020", "Monde à +3 °C". */
+/** A climate in a line of the panel or the tooltip: "1991-2020", "Années 2070". */
 function nameOf(label) {
   const period = periodOf(label);
-  return period?.world === undefined ? label : texts.climates.notch(period.world, false);
+  return period?.climate ? texts.form.epochs[label] ?? label : label;
 }
 
-/** A climate at an end of the slider: "1970", "+3,8 °C". */
+/** A climate at an end of the slider: "1970", "Après". */
 function shortOf(label) {
   const period = periodOf(label);
-  return period?.world === undefined ? label.slice(0, 4) : texts.climates.notchShort(period.world);
+  return period?.climate ? texts.form.notch(period.climate) : label.slice(0, 4);
 }
 
 function choose(period) {
   state.period = period;
   periodField.value = String(state.labels.indexOf(period));
-  const notch = periodOf(period)?.world !== undefined;
-  const present = notch && period === state.labels.find((l) => periodOf(l)?.world !== undefined);
-  valueField.textContent = nameOf(period);
-  qualifierField.textContent = texts.climates.qualifier[!notch ? "observed" : present ? "present" : "simulated"];
+  const future = Boolean(periodOf(period)?.climate);
+  valueField.textContent = future ? optionOf(period) : nameOf(period);
+  qualifierField.textContent = texts.climates.qualifier[future ? "simulated" : "observed"];
   periodField.setAttribute("aria-valuetext", optionOf(period));
   prevButton.disabled = period === state.labels[0];
   nextButton.disabled = period === state.labels.at(-1);
-  const shown = state.meta.periods.find((p) => p.label === period);
+  const shown = periodOf(period);
   if (shown?.origin === "simulated" && shown.years) {
     const parts = Object.entries(shown.years);
     const count = parts.reduce((sum, [, years]) => sum + years.length, 0);
-    origin.textContent = texts.climates.level(count, parts.map(([store]) => state.scenarios[store] ?? store));
+    origin.textContent = texts.climates.level(count, parts.map(([store]) => state.scenarios[store] ?? store), shown.world);
   } else {
     origin.textContent = shown?.origin === "simulated" ? texts.climates.simulated(state.scenario) : texts.climates.observed;
   }

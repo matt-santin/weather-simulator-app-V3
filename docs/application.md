@@ -527,28 +527,13 @@ Le futur n'est plus servi par époque de 30 ans (section 11) mais par niveau de 
 - Cible : réchauffement de l'Europe (régions AR6 NEU, WCE, EEU, MED, pondérées par les mailles E-OBS) quand le monde atteint le niveau, médiane des modèles CMIP6 de l'Atlas du GIEC AR6 (Iturbide et al. 2020, doi:10.5194/essd-12-2959-2020, https://github.com/IPCC-WG1/Atlas), ramenée à 1976-2005 par le décalage de MPI-ESM1-2-HR (+0,65 K). L'Europe se réchauffe plus vite que le monde : +2,76 °C par rapport à 1850-1900 pour un monde à +2 °C.
 - Niveau d'une année : réchauffement européen annuel de MPI-ESM1-2-HR / ICON-CLM brut, lissé par régression linéaire locale sur 21 ans. Une année appartient au niveau dont la cible est la plus proche, à 0,35 K au plus ; sa propre température n'intervient pas (la variabilité d'une année à l'autre est conservée). Aucune année n'est dans deux niveaux ; 4 années de 2027 à 2100 n'ont pas de niveau. Chaque niveau est un bloc d'années continu dans chaque scénario.
 - Le modèle n'atteint pas +4 °C sous SSP3-7.0 avant 2100, ni plus de +4 °C sous SSP5-8.5 (niveau lissé de l'Europe en 2100 : +5,53 °C par rapport à 1850-1900, sous la fourchette 17-83 % des modèles CMIP6).
-- Fichiers : `figures/niveaux/groupes.py` écrit `src/app/niveaux.csv` (lu par `src/app/levels.py`, puis `src/app/api/kinds.py`) et `data/niveaux/groupes.csv` ; `figures/niveaux/accueil_graphe.py` écrit `web/static/geo/trajectoires.json` (courbes, bandes, dates) ; figures de contrôle `figures/niveaux/paquets.png` (moyenne et écart type de chaque niveau) et `blocs.png` (années servies par niveau, par scénario, avec le niveau lissé et la tolérance de chaque cran : la figure qui montre comment les années sont choisies ; gardée hors de la page publique, son axe étant l'année de la simulation).
+- Fichiers : `figures/niveaux/groupes.py` écrit `src/app/niveaux.csv` (lu par `src/app/levels.py`, puis `src/app/api/kinds.py`) et `data/niveaux/groupes.csv` ; figures de contrôle `figures/niveaux/paquets.png` (moyenne et écart type de chaque niveau) et `blocs.png` (années servies par niveau, par scénario, avec le niveau lissé et la tolérance de chaque cran : la figure qui montre comment les années sont choisies ; gardée hors de la page publique, son axe étant l'année de la simulation).
 - Page de documentation (20/12/2026) : section « Le futur par niveau de réchauffement » et deux figures, versions publiques écrites par les mêmes scripts (`web/static/img/doc_paquets.webp` par `paquets.py`, `doc_trajectoires.webp` par `trajectoires.py`) : scénarios nommés par leurs émissions, sans nom de modèle, sans chiffres ni note de méthode. À refaire si les niveaux changent.
 
 ### Dates annoncées
 
-- Depuis le 21/12/2026 : années d'atteinte du niveau mondial avec les politiques climatiques en vigueur en 2025, scénario Medium de ScenarioMIP-CMIP7 (IMAGE 3.4, SSP2), température mondiale de FaIR 2.2, ensemble calibré du GIEC AR6 de 841 membres, lancé par le code de l'article de description (van Vuuren et al. 2026, doi:10.5194/gmd-19-2627-2026). Données : `data/cmip7` (`PROVENANCE.md`). Pour chaque membre, première année où sa moyenne annuelle atteint le niveau ; puis médiane, 17e centile et part des membres qui l'atteignent avant 2100 (`figures/niveaux/cmip7_medium.py`, qui écrit `cmip7_medium.png`, `cmip7_medium.csv` et `cmip7_medium_dates.csv`).
-
-| Niveau | Médiane | 17e centile | Avant 2100 |
-|---|---|---|---|
-| +2 °C | 2047 | 2037 | 99 % |
-| +2,5 °C | 2071 | 2053 | 84 % |
-| +3 °C | 2098 | 2071 | 53 % |
-| +3,5 °C | 2132 | 2092 | 24 % |
-| +4 °C | 2185 | 2114 | 8 % |
-
-- En 2100 : 2,98 °C (17-83 % : 2,45 à 3,68). Contrôle : la médiane MAGICC v7.6 du fichier officiel des scénarios marqueurs (Zenodo 19825038) donne 2,83 °C, des dates plus tardives de 5 à 10 ans (+2 °C en 2055).
-- `accueil_graphe.py` copie ces années dans `trajectoires.json` (`dates` : `median`, `early`, `before2100`). Affichage arrondi à 5 ans (`near5`, `web/static/js/i18n.js`) :
-  - accueil (`levelBrief`) : médiane avant 2100, « Aux alentours de 2045, possiblement dès 2035. » ; sinon, au moins une chance sur dix avant 2100, « Plutôt au siècle prochain, possiblement dès 2090 : une chance sur quatre avant 2100. » ; sinon « Peu probable avant 2100 (moins d'une chance sur dix), possiblement dès 2115. » ;
-  - « ? » (`levelDetail`) : scénario, modèle, années exactes et part avant 2100 ;
-  - résultats (`levelWhen`) : « atteint aux alentours de 2045 », « plutôt atteint au siècle prochain » ou « peu probable avant 2100 ».
-- Les années après 2100 reposent sur le prolongement du scénario Medium au-delà de 2100 dans le code de l'article (non vérifié) ; le site ne les affiche pas.
-- Avant le 21/12/2026 : première année où la médiane CMIP6 de l'Atlas atteint le niveau sous SSP3-7.0, arrondie à la décennie (2050 à 2090).
+- Du 21/12/2026 (commit 0ec236a) au passage aux décennies (même jour) : années d'atteinte de chaque niveau avec les politiques climatiques en vigueur en 2025, scénario Medium de ScenarioMIP-CMIP7, FaIR 2.2 (`figures/niveaux/cmip7_medium.py`, `cmip7_medium_dates.csv`, toujours écrit). Le site ne les affiche plus : le visiteur choisit une décennie (`docs/plan_decennies.md`).
+- Avant : première année où la médiane CMIP6 de l'Atlas atteint le niveau sous SSP3-7.0, arrondie à la décennie. `figures/niveaux/accueil_graphe.py` et `web/static/geo/trajectoires.json` (graphe des scénarios CMIP6 de la page de résultats) ont été retirés le 21/12/2026 ; le graphe « Une autre période » lit `web/static/geo/rechauffement.json` (`cmip7_medium.py`).
 
 ### Années de SSP5-8.5 et adresses
 

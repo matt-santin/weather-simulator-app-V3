@@ -5,7 +5,7 @@
 Grandeur : température moyenne annuelle de l'Europe (régions AR6 NEU, WCE, EEU, MED), MPI-ESM1-2-HR / ICON-CLM
 brut, écart à 1850-1900 (20/12/2026) : colonne `anomalie` de data/niveaux/groupes.csv (écart à 1976-2005, écrit
 par groupes.py) plus le décalage 1850-1900 -> 1976-2005 de MPI-ESM1-2-HR (repartition.references), le même que
-pour les cibles et pour le graphe du site (accueil_graphe.py). C'est l'année elle-même, pas son niveau lissé sur
+pour les cibles. C'est l'année elle-même, pas son niveau lissé sur
 21 ans qui décide de son appartenance au paquet. Cibles en pointillés : le réchauffement européen médian des
 modèles CMIP6 quand le monde atteint chaque niveau (colonne `cible`), et pour le climat actuel l'observé 2016-2025.
 Paquets : ceux du site (src/app/niveaux.csv, groupes.py) : actuel, p2 (+2 °C), p3 (+3 °C), p4 (+4 °C), centrés

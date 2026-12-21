@@ -12,9 +12,12 @@ Date d'un niveau : pour chaque membre, première année où sa moyenne annuelle 
 centiles de ces années sur les 841 membres ; un membre qui ne l'atteint pas avant 2500 compte comme « jamais ».
 Contrôle : médiane MAGICC v7.6 du fichier officiel des scénarios marqueurs (2000-2100).
 
-Écrit figures/niveaux/cmip7_medium.png, cmip7_medium.csv (centiles par année, 1850-2300) et
-cmip7_medium_dates.csv (centiles des années d'atteinte et probabilité d'atteinte avant 2100, par niveau).
+Écrit figures/niveaux/cmip7_medium.png, cmip7_medium.csv (centiles par année, 1850-2300),
+cmip7_medium_dates.csv (centiles des années d'atteinte et probabilité d'atteinte avant 2100, par niveau) et
+web/static/geo/rechauffement.json (21/12/2026 : médiane, 17-83 % et 5-95 % de 1960 à 2100, le graphe « Une autre
+période » de la page de résultats, web/static/js/trajectory.js).
 """
+import json
 from pathlib import Path as P
 
 import matplotlib
@@ -32,6 +35,7 @@ SCENARIO = "M"
 Q = [0.05, 0.17, 0.33, 0.5, 0.67, 0.83, 0.95]
 NIVEAUX = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0]  # crans du site (src/app/niveaux.csv) ; 1,5 °C pour situer le climat actuel
 FIN = 2300
+WEB = ROOT / "web" / "static" / "geo" / "rechauffement.json"
 
 
 def annuelle():
@@ -54,6 +58,11 @@ def main():
     cent = pd.DataFrame(np.quantile(a[garde], Q, axis=1).T, index=pd.Index(ans[garde], name="annee"),
                         columns=[f"p{round(q * 100)}" for q in Q]).round(3)
     cent.to_csv(OUT / "cmip7_medium.csv")
+    web = cent.loc[1960:2100]
+    WEB.write_text(json.dumps({"source": "ScenarioMIP-CMIP7 Medium, FaIR 2.2 (figures/niveaux/cmip7_medium.py)",
+                               "years": web.index.tolist(),
+                               **{c: web[c].round(2).tolist() for c in ("p5", "p17", "p50", "p83", "p95")}},
+                              separators=(",", ":")))
 
     lignes = []
     for n in NIVEAUX:

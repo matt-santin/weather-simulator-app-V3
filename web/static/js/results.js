@@ -244,10 +244,10 @@ function modelSource(config, year) {
   return texts.provenance.season(year - (period?.shift ?? 0), period?.scenario ?? config.simulation.scenario);
 }
 
-/** The data of the chart of the periods, fetched once (web/static/geo/trajectoires.json). */
+/** The data of the chart of the periods, fetched once (web/static/geo/rechauffement.json). */
 let trajectoryData = null;
 function trajectories() {
-  trajectoryData ??= fetch("/static/geo/trajectoires.json").then((response) => {
+  trajectoryData ??= fetch("/static/geo/rechauffement.json").then((response) => {
     if (!response.ok) throw new Error(String(response.status));
     return response.json();
   });
@@ -1210,7 +1210,7 @@ function sentence(years, { temperature, precipitation, dry }) {
 /**
  * The chart of the periods: the same season and place, in a year of the past
  * or in a climate of the future. The period shown is marked on it: its year
- * up to 2025, its band for a season of a level.
+ * up to 2025, its column for a season of a climate of the future.
  */
 async function showPeriods(config) {
   const section = document.getElementById("period");
@@ -1228,11 +1228,17 @@ async function showPeriods(config) {
     const move = (date) => `${Number(date.slice(0, 4)) + target - year}${date.slice(4)}`;
     return url({ start: move(asked.start), end: move(asked.end) });
   };
-  // A year of the level at random, other than the one shown, whose season is served.
+  // A year of the climate other than the one shown, drawn by its weight, whose season is served.
   const levelLink = (id) => {
     const epoch = config.epochs.find((e) => e.id === id);
     if (!epoch?.years?.length) return null;
-    const years = epoch.years.filter((y) => y !== year).sort(() => Math.random() - 0.5);
+    const left = epoch.years.filter((y) => y !== year);
+    const years = [];
+    while (left.length) {
+      const next = pick(left, epoch.weights);
+      years.push(next);
+      left.splice(left.indexOf(next), 1);
+    }
     for (const target of years) {
       const link = seasonLink(config, shown || "summer", target);
       if (!link) continue;
@@ -1247,23 +1253,21 @@ async function showPeriods(config) {
   };
 
   try {
-    const data = structuredClone(await trajectories());
-    // Only the climates the site serves: the test store has no SSP5-8.5.
-    data.bands = data.bands.filter((band) => config.epochs.some((e) => e.id === band.id));
-    // No year of the simulation on the curves (19/12/2026): placed by its level
-    // on each scenario, one season had four dates. The future is a band.
-    delete data.future;
+    const data = await trajectories();
+    const observed = config.periods.filter((p) => p.origin === "observed");
+    const past = [Math.min(...observed.map((p) => Number(p.start.slice(0, 4)))),
+      Math.max(...observed.map((p) => Number(p.end.slice(0, 4))))];
     section.hidden = false;
     document.getElementById("period-title").textContent = texts.periodChart.title(asked.place);
     const choose = drawTrajectory(holder, caption, data, {
+      climates: config.epochs.filter(isLevel),
+      past,
       onYear: (target) => go(yearLink(target)),
-      onBand: (id) => go(levelLink(id)),
+      onClimate: (id) => go(levelLink(id)),
       light: true,
     });
-    if (shownLevel) choose("band", shownLevel);
-    else if (data.observed.years.includes(year)) choose("year", year);
-    const two = data.world?.find((w) => w.world === 2);
-    document.getElementById("trajectory-gap").textContent = two ? texts.periodChart.gap(two.europe) : "";
+    if (shownLevel) choose("climate", shownLevel);
+    else if (year >= past[0] && year <= past[1]) choose("year", year);
   } catch {
     section.hidden = true;
   }
