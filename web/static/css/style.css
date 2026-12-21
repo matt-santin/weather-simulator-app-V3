@@ -1266,20 +1266,16 @@ select:focus {
    it, when the world reaches it; then the season and the kind, the kind wider
    for its label "Un printemps plutôt…". On a phone the sentence goes under the
    climate, and the season and the kind share the line under it. */
-/* The slider takes the whole width (21/12/2026): eight notches, 2030 to 2090
-   and "Après", whose labels met in half of it; the climate chosen under it. */
+/* The slider takes about two thirds of the width (21/12/2026): eight notches,
+   2030 to 2090 and "Après", whose labels met in half of it; the climate chosen
+   beside it, at the right. The season keeps its width on the row below. */
 .dates.kinds {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr) minmax(0, 0.6fr) minmax(0, 1.4fr);
   grid-template-areas:
-    "epoch epoch epoch epoch"
-    "when when when when"
+    "epoch epoch epoch when"
     "season kind kind kind";
   gap: 0 calc(var(--space) * 6);
-}
-
-.dates.kinds .epoch-when {
-  margin-top: calc(var(--space) * -3);
 }
 
 .dates.kinds .field.epoch { grid-area: epoch; }
