@@ -28,12 +28,14 @@ from pydantic import ValidationError
 
 from src.app.api import errors, normals, summary, validation
 from src.app.domain import temperature
-from src.app.store import Store
+from src.app.levels import LEVELS
+from src.app.store import SHIFT, Store, simulated
 
 SITE = "Météo 2100"
 PROMISE = ("Simulez la météo du futur, consultez celle du passé : la météo jour par jour, "
            "partout en Europe, de 1970 à 2100.")
 NOT_A_FORECAST = "Simulation : une météo plausible, pas une prévision."
+SHIFTS = {"ssp585": SHIFT}  # the scenarios served at shifted dates (links.js, SHIFTS)
 
 # The first day of each season of the form (web/static/js/season.js): the 21st,
 # to the 20th three months later.
@@ -57,6 +59,30 @@ def decimal(value: float, digits: int = 1) -> str:
 
 def day(d: date) -> str:
     return f"{d.day}{'er' if d.day == 1 else ''} {MONTHS[d.month - 1]} {d.year}"
+
+
+def served(day: str | None, scenario: str | None) -> str | None:
+    """The date an address names, at the date the store serves (20/12/2026): an
+    address writes the year of the simulation and its scenario
+    (`debut=2079-06-21&scenario=ssp585`, web/static/js/links.js), SSP5-8.5 being
+    served SHIFT years later. Anything that is not such a date passes as it is."""
+    shift = SHIFTS.get(scenario or "", 0)
+    if not shift or not day:
+        return day
+    try:
+        d = date.fromisoformat(day)
+    except ValueError:
+        return day
+    return day if d.year >= 2400 else d.replace(year=d.year + shift).isoformat()
+
+
+def level_name(epoch: str | None) -> str | None:
+    """"monde à +3 °C", "climat actuel": the level an address names, as the page
+    titles it (i18n.js, summary.levelNames); None for anything else."""
+    level = next((lv for lv in LEVELS if lv.id == epoch), None)
+    if level is None:
+        return None
+    return "climat actuel" if level.id == "actuel" else f"monde à +{level.world:g} °C".replace(".", ",")
 
 
 def season_title(start: date, end: date) -> str | None:
@@ -85,15 +111,21 @@ def searched(store: Store, latitude, longitude, start, end, elevation=None):
 
 
 def words(store: Store, place: str | None, latitude, longitude, start, end,
-          elevation=None) -> tuple[str, str]:
-    """The title and the sentence of a results page."""
+          elevation=None, level: str | None = None) -> tuple[str, str]:
+    """The title and the sentence of a results page. A season of a warming
+    level is named by the level, not by the year of the simulation (results.js:
+    "Été, monde à +3 °C, à Lyon")."""
     found = searched(store, latitude, longitude, start, end, elevation)
     place = (place or "").strip()[:80]
     if found is None:
         return f"{place} · {SITE}" if place else SITE, PROMISE
     search, cell = found
-    when = season_title(search.start, search.end) or f"Du {day(search.start)} au {day(search.end)}"
-    title = f"{when} à {place}" if place else when
+    season = season_title(search.start, search.end)
+    if level and season and simulated(search.period.source):
+        title = f"{season.split(' ')[0]}, {level}" + (f", à {place}" if place else "")
+    else:
+        when = season or f"Du {day(search.start)} au {day(search.end)}"
+        title = f"{when} à {place}" if place else when
     figures = summary.run(store, cell, search.start, search.end, normals.DEFAULT).figures
     parts = []
     tx = figures.get("tasmax_mean")
@@ -112,7 +144,7 @@ def words(store: Store, place: str | None, latitude, longitude, start, end,
         n = round(frost.value)
         parts.append(f"{n} jour{'s' if n > 1 else ''} de gel")
     sentence = f"{title} : {', '.join(parts)}." if parts else f"{title}."
-    if search.period.source == "cordex":
+    if simulated(search.period.source):
         sentence += " " + NOT_A_FORECAST
     return f"{title} · {SITE}", sentence
 

@@ -63,7 +63,14 @@ export function kindLabels(season) {
 
 /** What the epoch is called in the list, with its years. */
 export function epochLabel(epoch) {
-  return texts.form.epochOption(texts.form.epochs[epoch.id] ?? epoch.id, epoch.first, epoch.last);
+  const label = texts.form.epochs[epoch.id] ?? epoch.id;
+  if (isLevel(epoch)) return texts.form.levelOption(label, epoch.world, epoch.tracc, epoch.id === "actuel");
+  return texts.form.epochOption(label, epoch.first, epoch.last);
+}
+
+/** A warming level (src/app/levels.py), rather than a span of years. */
+export function isLevel(epoch) {
+  return epoch?.world !== null && epoch?.world !== undefined;
 }
 
 /**
@@ -72,7 +79,8 @@ export function epochLabel(epoch) {
  * shifts the dates to every other; it only has to be a served one.
  */
 export function anyYearOf(epoch, years) {
-  return years.find((year) => year >= epoch.first && year <= epoch.last) ?? null;
+  const own = epoch.years ?? [];
+  return years.find((year) => (own.length ? own.includes(year) : year >= epoch.first && year <= epoch.last)) ?? null;
 }
 
 /**
@@ -112,4 +120,14 @@ export function draw(ranked, kind, random = Math.random) {
   const years = ranked?.[kind] ?? [];
   if (years.length === 0) return null;
   return years[Math.min(years.length - 1, Math.floor(random() * years.length))];
+}
+
+/**
+ * When the world reaches a level, by scenario (20/12/2026): the first year the
+ * median of the CMIP6 models does, `{ ssp245: 2048, ssp370: 2046, ssp585: 2039 }`,
+ * null for a scenario that does not by 2100 (trajectoires.json, `dates`,
+ * figures/niveaux/accueil_graphe.py). Null for a level without dates.
+ */
+export function levelYears(data, id) {
+  return data?.dates?.[id] ?? null;
 }

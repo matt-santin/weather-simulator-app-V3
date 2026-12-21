@@ -49,6 +49,14 @@
             <label for="maps-season" data-text="maps.season"></label>
             <select id="maps-season" name="saison"></select>
           </p>
+          <!-- The climate, a slider as on the home page (20/12/2026): the past, then
+               the warming levels; its name above the track, the notches under it. -->
+          <div class="maps-field maps-epoch">
+            <label for="maps-epoch" data-text="maps.epoch"></label>
+            <output id="maps-epoch-name" for="maps-epoch" class="epoch-name"></output>
+            <input type="range" id="maps-epoch" min="0" max="0" step="1" value="0" />
+            <span id="maps-epoch-ticks" class="epoch-ticks"></span>
+          </div>
           <p class="maps-field">
             <label for="maps-year" data-text="maps.year"></label>
             <select id="maps-year" name="annee"></select>

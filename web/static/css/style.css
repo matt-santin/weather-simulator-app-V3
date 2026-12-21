@@ -855,6 +855,57 @@ button.season-item:focus-visible {
   color: #8d867a;
 }
 
+/* The menu of the year or the climate (20/12/2026): two tabs, then the years
+   of the past in a grid, or the climates of the future in a list. */
+.when-menu {
+  min-width: 16rem;
+  max-width: calc(100vw - 2rem);
+  padding-top: 0;
+}
+
+.when-tabs {
+  display: flex;
+  border-bottom: 1px solid #ece7dd;
+}
+
+.when-tab {
+  flex: 1;
+  margin: 0;
+  padding: calc(var(--space) * 2.5) calc(var(--space) * 3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: #8d867a;
+  font: inherit;
+  cursor: pointer;
+}
+
+.when-tab[aria-pressed="true"] {
+  border-bottom-color: #14202e;
+  color: #14202e;
+  font-weight: 600;
+}
+
+.when-list {
+  padding-top: calc(var(--space) * 1.5);
+}
+
+.when-years {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.when-years .season-item {
+  padding: calc(var(--space) * 1.5) calc(var(--space) * 2);
+  text-align: center;
+}
+
+.when-years .season-item[aria-current="page"]::after {
+  content: "";
+}
+
 /* The promise stands off from the question. The shared rule above was set
    against a one-line site name; under a heading of two or three lines of
    display type it reads as a subtitle stuck to its title. */
@@ -1211,24 +1262,144 @@ select:focus {
   flex: 1 1 14ch;
 }
 
-/* The kind mode: the epoch carries its years, so it gets the room. Widths in
-   rem, measured on the longest options (Printemps, Nouveau climat (2011-2050),
-   Normal); under about 30rem the fields wrap. */
+/* The kind mode (20/12/2026), a grid of four columns: the climate and, beside
+   it, when the world reaches it; then the season and the kind, the kind wider
+   for its label "Un printemps plutôt…". On a phone the sentence goes under the
+   climate, and the season and the kind share the line under it. */
 .dates.kinds {
-  gap: calc(var(--space) * 6);
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "epoch epoch when when"
+    "season kind kind kind";
+  gap: 0 calc(var(--space) * 6);
 }
 
-.dates.kinds .field {
-  flex: 1 1 7rem;
+.dates.kinds .field.epoch { grid-area: epoch; }
+
+/* The slider of the climates (20/12/2026): the name in the display face over
+   the track, the notches under it, each label centred on its stop. The track
+   in the ink of the page, as on /climats. */
+.epoch-name {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  line-height: 1.2;
+  color: var(--ink);
 }
 
-.dates.kinds .field.epoch {
-  flex: 3 1 17.5rem;
+/* The track in the colours of the warming (20/12/2026): green for today's
+   climate, yellow, orange, then a dark red at +4 °C; the thumb in the ink of the
+   page, ringed in dark so that it shows on the yellow. */
+:is(.field.epoch, .maps-epoch) input[type="range"] {
+  --thumb: 16px;
+  --warming: linear-gradient(to right, #3f9b4f, #a8c23a 22%, #f0c419 42%, #ec8a1c 62%, #c8361d 82%, #6e0f12);
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  margin: calc(var(--space) * 3) 0 calc(var(--space) * 2);
+  border-radius: 3px;
+  background: var(--warming);
+  cursor: pointer;
 }
 
-/* Room for the label "Un printemps plutôt…". */
-.dates.kinds .field:last-child {
-  flex-basis: 12rem;
+:is(.field.epoch, .maps-epoch) input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 2px solid rgb(20 12 6 / 75%);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 40%);
+}
+
+:is(.field.epoch, .maps-epoch) input[type="range"]::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--warming);
+}
+
+:is(.field.epoch, .maps-epoch) input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 2px solid rgb(20 12 6 / 75%);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 40%);
+}
+
+:is(.field.epoch, .maps-epoch) input[type="range"]:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 6px;
+}
+
+/* The slider of the map page: a grey notch for the past before the warming. */
+.maps-page .maps-epoch input[type="range"] {
+  --warming: linear-gradient(to right, #8d93a0, #8d93a0 7%, #3f9b4f 16.7%, #a8c23a 33.3%, #f0c419 50%, #ec8a1c 66.7%, #c8361d 83.3%, #6e0f12);
+}
+
+.maps-period .maps-epoch {
+  grid-column: 1 / -1;
+}
+
+/* Seven notches in the narrow column of the map: smaller labels, so that "Passé" and "+1,5" do not meet. */
+.maps-epoch .epoch-tick {
+  padding: 0;
+  font-size: 0.64rem;
+}
+
+.epoch-ticks {
+  --thumb: 16px;
+  position: relative;
+  display: block;
+  height: 1.4rem;
+}
+
+.epoch-tick {
+  position: absolute;
+  top: 0;
+  left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--k) / (var(--notches) - 1));
+  transform: translateX(-50%);
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The ends inside the track: the first label starts at its stop, the last ends at it. */
+.epoch-tick:first-child {
+  transform: translateX(calc(var(--thumb) / -2));
+}
+
+.epoch-tick:last-child {
+  transform: translateX(calc(-100% + var(--thumb) / 2));
+}
+
+.epoch-tick.on {
+  color: var(--ink);
+}
+.dates.kinds .epoch-when { grid-area: when; }
+.dates.kinds .season-field { grid-area: season; }
+.dates.kinds .kind-field { grid-area: kind; }
+
+@media (max-width: 34rem) {
+  .dates.kinds {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "epoch epoch"
+      "when when"
+      "season kind";
+  }
+
+  .dates.kinds .epoch-when {
+    margin-top: calc(var(--space) * -4);
+  }
 }
 
 /* The boxes of the record and the extreme day, under the fields. */
@@ -1237,6 +1408,34 @@ select:focus {
   flex-wrap: wrap;
   gap: calc(var(--space) * 2) calc(var(--space) * 6);
   margin-bottom: calc(var(--space) * 5);
+}
+
+.epoch-when {
+  position: relative;
+  align-self: center;
+  margin: 0 0 calc(var(--space) * 7);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.epoch-when > span {
+  opacity: 0.85;
+}
+
+.epoch-when .hint {
+  margin-left: calc(var(--space) * 1.5);
+  vertical-align: -0.15em;
+}
+
+.epoch-when[hidden] {
+  display: none;
+}
+
+/* Its note opens under the sentence, as wide as the panel allows. */
+.epoch-when > .hint-text {
+  left: auto;
+  right: 0;
+  width: min(26rem, 90vw);
 }
 
 .kind-extras[hidden] {
@@ -2622,6 +2821,55 @@ body.doc h1 {
 /* Space, not a rule, between two sections. The page has one hairline — under
    the title — and adding six more would turn an article back into a document
    with headed compartments. At this leading the gap alone reads as a break. */
+/* The contents of the page (20/12/2026): a quiet numbered list over the text,
+   in the ink of the page; a heading reached from it keeps a margin over it. */
+.doc-toc {
+  margin: 0 0 calc(var(--space) * 12);
+  font-family: var(--font);
+  font-size: 0.9375rem;
+}
+
+.doc-body .doc-toc-title {
+  margin: 0 0 calc(var(--space) * 3);
+  color: var(--ink-soft);
+  font-family: var(--font);
+  font-size: var(--label-size);
+  font-weight: 500;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+
+.doc-toc ol {
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+.doc-toc ol ol {
+  list-style: none;
+  padding-left: 0.4em;
+  font-size: 0.875rem;
+}
+
+.doc-toc li {
+  margin: calc(var(--space) * 1) 0;
+}
+
+.doc-toc a {
+  color: var(--ink);
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 0.2em;
+}
+
+.doc-toc a:hover,
+.doc-toc a:focus-visible {
+  text-decoration-color: var(--ink);
+}
+
+.doc-body h2[id],
+.doc-body h3[id] {
+  scroll-margin-top: calc(var(--space) * 6);
+}
+
 .doc-body section + section {
   margin-top: calc(var(--space) * 16);
 }
@@ -2734,6 +2982,30 @@ body.doc h1 {
   color: var(--ink-soft);
   /* The label sits on the first line of its value, which is set larger. */
   padding-top: 0.45em;
+}
+
+/* The bar on top of this page (20/12/2026): the dark bar of the other pages,
+   full width over the white, in their sans and at their size. */
+body.doc > .site-nav {
+  margin: calc(var(--space) * -16) calc(50% - 50vw) calc(var(--space) * 10);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: normal;
+}
+
+body.doc > .site-nav .site-nav-tabs {
+  margin-left: auto;
+}
+
+body.doc > .site-nav .site-nav-tab {
+  border-radius: 999px;
+}
+
+@media (max-width: 40rem) {
+  body.doc > .site-nav {
+    margin-top: calc(var(--space) * -10);
+    margin-bottom: calc(var(--space) * 6);
+  }
 }
 
 .doc-back {
@@ -4300,6 +4572,53 @@ body.results .provenance {
   color: var(--ink-soft);
 }
 
+/* The same season in the other warming levels: a row of small pills. */
+.summary-levels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--space) * 2);
+  max-width: none;
+  margin: calc(var(--space) * 3) 0 0;
+  color: var(--ink-soft);
+}
+
+.summary-levels[hidden] {
+  display: none;
+}
+
+.summary-levels-label {
+  margin-right: var(--space);
+}
+
+.level-pill {
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--cool);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--cool);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.level-pill:hover,
+.level-pill:focus-visible {
+  background: var(--cool);
+  color: #fff;
+}
+
+.level-pill:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.level-pill-current {
+  background: var(--cool);
+  color: #fff;
+  cursor: default;
+}
+
 .summary-kind .link {
   margin-left: calc(var(--space) * 2);
 }
@@ -4475,6 +4794,15 @@ body.results .ways[hidden] {
   font-weight: 500;
   line-height: 1.2;
   cursor: pointer;
+}
+
+/* "Tirer une autre année" before it: the pair pushed right together. */
+.summary-redraw + .summary-share {
+  margin-left: calc(var(--space) * 2);
+}
+
+.summary-redraw[hidden] + .summary-share {
+  margin-left: auto;
 }
 
 .summary-share:hover,
@@ -5142,3 +5470,121 @@ body.maps strong.climates-tip-line {
 .climate-koppen-map .pill {
   font-size: 0.9375rem;
 }
+
+
+/* --- /climats: the slider of the climates (17/12/2026) ---------------------
+ *
+ * The climate shown above the track in the display face, the two ends under
+ * it, then the player of the map page. The track and its thumb in the ink of
+ * the page: the browser's own colours would be the only blue of the page.
+ */
+/* One line whatever the notch (20/12/2026): the buttons under it do not move while it plays. */
+.climates-value {
+  display: block;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.3;
+  color: var(--ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.climates-qualifier {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.climates-slider input[type="range"] {
+  width: 100%;
+  margin: calc(var(--space) * 1) 0 0;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+.climates-ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-soft);
+  font-size: var(--label-size);
+}
+
+.climates-slider {
+  display: grid;
+  gap: calc(var(--space) * 3);
+}
+
+/* --- home: the chart of the periods (17/12/2026, mock-up) -------------------
+ *
+ * Pale lines on the night of the page; the bands of the future climates
+ * barely there until the pointer is in one, the curves inside it thicker.
+ */
+.trajectory-box {
+  margin: 0 0 calc(var(--space) * 4);
+}
+
+.trajectory {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.trajectory-grid { stroke: rgb(236 231 221 / 10%); stroke-width: 1; }
+.trajectory-tick { fill: rgb(236 231 221 / 60%); font-size: 10px; font-family: var(--font); }
+.trajectory-axis { fill: rgb(236 231 221 / 75%); font-size: 10px; font-family: var(--font); font-weight: 600; }
+.trajectory-now { stroke: rgb(236 231 221 / 35%); stroke-dasharray: 3 3; }
+.trajectory-band { fill: rgb(236 231 221 / 5%); stroke: rgb(236 231 221 / 12%); transition: fill 120ms ease; }
+.trajectory-band.on { fill: rgb(236 231 221 / 18%); stroke: rgb(236 231 221 / 45%); }
+.trajectory-bandlabel { fill: rgb(236 231 221 / 70%); font-size: 10px; font-family: var(--font); pointer-events: none; }
+.trajectory-range { opacity: 0.12; }
+.trajectory-median { fill: none; stroke-width: 1.6; opacity: 0.8; }
+.trajectory-thick { fill: none; stroke-width: 4; stroke-linecap: round; }
+.trajectory-historical { fill: none; stroke: rgb(236 231 221 / 45%); stroke-width: 1.6; }
+.trajectory-observed { fill: none; stroke: rgb(236 231 221 / 45%); stroke-width: 0.8; }
+.trajectory-point { fill: #ece7dd; }
+.trajectory-future { opacity: 0.55; }
+.trajectory-cursor { stroke: rgb(236 231 221 / 60%); }
+.trajectory-ring { fill: none; stroke: #ece7dd; stroke-width: 1.5; }
+.trajectory-legend text { font-size: 10px; font-family: var(--font); font-weight: 600; }
+
+.trajectory-caption {
+  min-height: 2.6em;
+  margin: calc(var(--space) * 1) 0 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.trajectory-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+/* The chart on the white card of the results page: the same marks in the ink of the page. */
+.trajectory-light .trajectory-grid { stroke: rgb(20 32 46 / 8%); }
+.trajectory-light .trajectory-tick { fill: rgb(20 32 46 / 60%); }
+.trajectory-light .trajectory-axis { fill: rgb(20 32 46 / 80%); }
+.trajectory-light .trajectory-now { stroke: rgb(20 32 46 / 30%); }
+.trajectory-light .trajectory-band { fill: rgb(20 32 46 / 3%); stroke: rgb(20 32 46 / 12%); }
+.trajectory-light .trajectory-band.on { fill: rgb(20 32 46 / 10%); stroke: rgb(20 32 46 / 40%); }
+.trajectory-light .trajectory-bandlabel { fill: rgb(20 32 46 / 70%); }
+/* The column of the world levels, at the right of the chart (20/12/2026). */
+.trajectory-world { fill: rgb(236 231 221 / 60%); font-size: 10px; font-family: var(--font); }
+.trajectory-world.on { fill: rgb(236 231 221 / 95%); font-weight: 600; }
+.trajectory-bracket { stroke: rgb(236 231 221 / 35%); stroke-width: 1.2; }
+.trajectory-light .trajectory-world { fill: rgb(20 32 46 / 60%); }
+.trajectory-light .trajectory-world.on { fill: rgb(20 32 46 / 95%); }
+.trajectory-light .trajectory-bracket { stroke: rgb(20 32 46 / 35%); }
+.trajectory-light .trajectory-range { opacity: 0.1; }
+.trajectory-light .trajectory-median { opacity: 0.9; }
+.trajectory-light .trajectory-historical { stroke: rgb(20 32 46 / 40%); }
+.trajectory-light .trajectory-observed { stroke: rgb(20 32 46 / 35%); }
+.trajectory-light .trajectory-point { fill: #14202e; }
+.trajectory-light .trajectory-cursor { stroke: rgb(20 32 46 / 50%); }
+.trajectory-light .trajectory-ring { stroke: #14202e; }
+.trajectory-light .trajectory-future { opacity: 0.6; }

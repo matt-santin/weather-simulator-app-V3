@@ -142,6 +142,7 @@ describe("the vocabulary, rule 1", () => {
     "years.simulated",
     "maps.simulated",
     "climates.simulated",
+    "maps.levelNote", "climates.level",
   ];
 
   /** Every string in the dictionary, including those a function returns. */

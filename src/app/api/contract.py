@@ -249,6 +249,8 @@ class SeasonRank(BaseModel):
     total: int = Field(description="observed years compared")
     warmer: int = Field(description="of them, those warmer than the dates shown")
     warmer_years: list[int] = Field(description="their years, when there are three at most")
+    cooler: int = Field(description="of them, those cooler than the dates shown")
+    cooler_years: list[int] = Field(description="their years, when there are three at most")
 
 
 class Summary(BaseModel):
@@ -276,6 +278,10 @@ class KindsEpoch(BaseModel):
     id: str
     first: int
     last: int
+    years: list[int] = Field(description="the years the epoch is made of (a warming level: years of the simulation)")
+    world: float | None = Field(default=None, description="global warming of a level, degrees above 1850-1900")
+    tracc: int | None = Field(default=None, description="the year the TRACC reaches the level")
+    shift: float | None = Field(default=None, description="mean tasmax of the epoch minus that of 1976-2005, degrees")
     origin: Origin | None = Field(description="null when the epoch mixes past data and simulation")
     cool: list[int]
     normal: list[int]

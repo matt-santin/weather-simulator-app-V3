@@ -443,19 +443,19 @@ export function sources(grid) {
     [
       texts.provenance.calibration,
       texts.provenance.span(
-        present.fullDate(grid.calibration_start),
-        present.fullDate(grid.calibration_end),
+        present.datedFull(grid.calibration_start),
+        present.datedFull(grid.calibration_end),
       ),
     ],
     [
       texts.provenance.projection,
       texts.provenance.span(
-        present.fullDate(grid.projection_start),
-        present.fullDate(grid.projection_end),
+        present.datedFull(grid.projection_start),
+        present.datedFull(grid.projection_end),
       ),
     ],
     [texts.provenance.step, step(grid)],
-    [texts.provenance.generated, present.fullDate(grid.generated)],
+    [texts.provenance.generated, present.datedFull(grid.generated)],
   ];
   return rows.flatMap(([label, text]) => [el("dt", { text: label }), el("dd", { text })]);
 }

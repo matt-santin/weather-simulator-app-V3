@@ -7,16 +7,14 @@ the season, at the place: the coolest SHARE are "cool", the warmest SHARE are
 "warm", the rest "normal". The browser then draws one year at random in the
 category asked for.
 
-Each epoch is ranked on its own, on the raw values: within an epoch of 40 or
-50 years the trend weighs in the ranking (a warm season of the future climate
-falls mostly late in the century), a simplification accepted on 5/11/2026.
-The old climate is past data (E-OBS for the temperatures), the future climate
-the corrected simulation; the new climate mixes both (2011-2025, then
-2027-2050), and the corrected model being cooler than the past data over
-2015-2025, its ranking mixes variability and that step (origin null). A year
-whose dates fall outside one served period (2026, a winter running into 2026
-or 2101) is left out. Epochs, share and criterion are choices of this project
-(4 and 5/11/2026).
+The epochs (12/12/2026): the old climate (1970-2010, past data), then the
+warming levels (src/app/levels.py): each level is a list of years of the
+simulation whose European climate sits at that level, whatever their date.
+Within a level the trend no longer weighs in the ranking. Each epoch also gives
+the shift of its mean tasmax over the dates, at the place, from the same dates
+of 1976-2005 (past data): what the level means here. A year whose dates fall
+outside one served period (a winter running into 2026 or 2101) is left out.
+Epochs, share and criterion are choices of this project.
 
 Each epoch also names its two extreme days over the same dates (7/11/2026): the
 hottest day (highest tasmax) and the coldest night (lowest tasmin), with their
@@ -34,26 +32,38 @@ import numpy as np
 from src.app.api.contract import Kinds, KindsEpoch, Peak
 from src.app.api.years import season, whole
 from src.app.domain.records import Origin
-from src.app.store import Cell, Store
+from src.app.levels import LEVELS
+from src.app.store import Cell, Store, simulated
 
 NAME = "tasmax"
 COLD = "tasmin"  # the coldest night
 SHARE = 0.2  # coolest and warmest share of the years of an epoch
 
 
+REFERENCE = (1976, 2005)  # the shift of each epoch is measured from these years
+
+
 @dataclass(frozen=True)
 class Epoch:
     id: str
-    first: int
-    last: int
+    years: tuple[int, ...]
+    world: float | None = None  # global warming of a level, degrees above 1850-1900
+    tracc: int | None = None  # the year the TRACC reaches it, if any
+
+    @property
+    def first(self) -> int:
+        return self.years[0]
+
+    @property
+    def last(self) -> int:
+        return self.years[-1]
 
 
 EPOCHS = (
-    Epoch("old", 1970, 2010),
-    Epoch("new", 2011, 2050),
-    Epoch("future", 2051, 2100),
+    Epoch("old", tuple(range(1970, 2011))),
+    *(Epoch(lv.id, lv.years, lv.world, lv.tracc) for lv in LEVELS),
 )
-DEFAULT = "new"
+DEFAULT = "p2"
 
 
 def split(values: dict[int, float]) -> tuple[list[int], list[int], list[int]]:
@@ -100,9 +110,12 @@ def run(store: Store, cell: Cell, start: date, end: date) -> Kinds:
             return None
         return Peak(year=best[1], date=best[2], value=round(sign * best[0], 1))
 
+    base = [m[1] for m in (measure(y) for y in range(REFERENCE[0], REFERENCE[1] + 1)) if m is not None]
+    base_mean = float(np.mean(base)) if base else None
+
     epochs = []
     for epoch in EPOCHS:
-        measured = {y: measure(y) for y in range(epoch.first, epoch.last + 1)}
+        measured = {y: measure(y) for y in epoch.years}
         measured = {y: m for y, m in measured.items() if m is not None}
         values = {y: v for y, (_, v) in measured.items()}
         cool, normal, warm = split(values)
@@ -111,8 +124,13 @@ def run(store: Store, cell: Cell, start: date, end: date) -> Kinds:
             id=epoch.id,
             first=epoch.first,
             last=epoch.last,
-            origin=None if len(sources) != 1 else
-            Origin.SIMULATED if sources == {"cordex"} else Origin.OBSERVED,
+            years=list(epoch.years),
+            world=epoch.world,
+            tracc=epoch.tracc,
+            shift=None if base_mean is None or not values else round(float(np.mean(list(values.values()))) - base_mean, 1),
+            # Two scenarios in one level are still all simulated; ERA5 with CORDEX is mixed.
+            origin=Origin.SIMULATED if sources and all(simulated(x) for x in sources) else
+            Origin.OBSERVED if sources and not any(simulated(x) for x in sources) else None,
             cool=cool,
             normal=normal,
             warm=warm,

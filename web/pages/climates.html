@@ -9,9 +9,10 @@
     <script type="module" src="/static/js/climates.js"></script>
   </head>
   <!--
-    The Köppen-Geiger classes of Europe, 1991-2020 and 2071-2100, one map and a
-    switch between the two (climates.js, koppenmap.js; the classes are static
-    files written by src/store/koppen.py). Opened on the whole of Europe; a
+    The Köppen-Geiger classes of Europe, the past observed (1970-1990, 1991-2020)
+    then a world at +1.6 to +4.0 °C, one map and a slider over them, with a
+    player that runs through them (climates.js, koppenmap.js; the classes are
+    static files written by src/store/koppen.py). Opened on the whole of Europe; a
     place may come with it (&lieu&lat&lon, from the results page): it is
     marked, and the panel gives its two classes and the way back. Laid out as
     the map page, whose stylesheet it shares (body.maps).
@@ -32,10 +33,26 @@
     <main class="maps-page">
       <aside class="maps-left">
         <h1 class="maps-title" data-text="climates.title"></h1>
-        <div class="climates-switch" role="group" data-attr-aria-label="climates.switch">
-          <button type="button" class="toggle" data-period="1991-2020" aria-pressed="false">1991-2020</button>
-          <button type="button" class="toggle" data-period="2071-2100" aria-pressed="true">2071-2100</button>
-        </div>
+        <form class="maps-period climates-slider" onsubmit="return false">
+          <p class="maps-field">
+            <label for="climates-period" data-text="climates.switch"></label>
+            <output id="climates-value" for="climates-period" class="climates-value"></output>
+            <span id="climates-qualifier" class="climates-qualifier" aria-hidden="true"></span>
+            <input type="range" id="climates-period" min="0" max="0" step="1" value="0" />
+            <span class="climates-ends" aria-hidden="true"><span id="climates-first"></span><span id="climates-last"></span></span>
+          </p>
+          <div class="maps-buttons">
+            <!-- As on the map page: a triangle to play, two bars to pause. -->
+            <button type="button" id="climates-play" class="maps-play" data-attr-aria-label="climates.play" data-attr-title="climates.play">
+              <svg class="maps-play-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path class="play" d="M4.5 2.5v11l9-5.5z" />
+                <path class="pause" d="M4 2.5h3v11H4zM9 2.5h3v11H9z" />
+              </svg>
+            </button>
+            <button type="button" id="climates-prev" class="maps-step" data-attr-aria-label="climates.previous" data-attr-title="climates.previous"><svg class="maps-step-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg></button>
+            <button type="button" id="climates-next" class="maps-step" data-attr-aria-label="climates.next" data-attr-title="climates.next"><svg class="maps-step-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg></button>
+          </div>
+        </form>
         <p id="climates-origin" class="maps-note"></p>
         <p id="maps-status" class="maps-note" aria-live="polite"></p>
         <p id="climates-failure" class="failure" role="alert" hidden></p>

@@ -60,7 +60,7 @@ def test_pages_are_served_as_html(client: TestClient, path: str) -> None:
         "/static/js/koppenmap.js",
         "/static/geo/koppen.json",
         "/static/geo/koppen_1991-2020.png",
-        "/static/geo/koppen_2071-2100.png",
+        "/static/geo/koppen_w30.png",
     ],
 )
 def test_static_files_are_served(client: TestClient, path: str) -> None:
@@ -282,3 +282,17 @@ def test_no_real_e_mail_address_is_served() -> None:
     for path in [*(WEB / "pages").glob("*.html"), *(WEB / "static").rglob("*.js")]:
         found = set(ADDRESS.findall(path.read_text())) - allowed
         assert not found, f"{path.name} : {found}"
+
+
+def test_the_documentation_goes_back_only_to_a_page_of_the_site(client: TestClient) -> None:
+    """Its way back is written by the server from the referrer: same host, a page
+    of the site, escaped; from anywhere else the link stays hidden."""
+    def back(referer: str) -> str:
+        page = client.get("/documentation", headers={"referer": referer}).text
+        return re.search(r'<a id="doc-previous"[^>]*>', page).group(0)
+
+    assert 'href="/cartes?epoque=p3"' in back("http://testserver/cartes?epoque=p3")
+    assert "hidden" not in back("http://testserver/cartes?epoque=p3")
+    for elsewhere in ("", "https://example.org/cartes", "http://testserver/documentation", "http://testserver/api/x"):
+        assert "hidden" in back(elsewhere), elsewhere
+    assert "<script" not in back('http://testserver/resultats?lieu="><script>')

@@ -24,9 +24,9 @@ export function seasonLabel(season, year) {
  * (dates that are not a season): no context then.
  */
 export function fillNav({
-  current, season = null, year = null, place = null, placeHref = null, mapHref = null, climateHref = null,
+  current, season = null, year = null, place = null, placeHref = null, mapHref = null, climateHref = null, label = null,
 }) {
-  context.textContent = season && year !== null ? seasonLabel(season, year) : "";
+  context.textContent = label ?? (season && year !== null ? seasonLabel(season, year) : "");
   tab(placeTab, placeHref, current === "place", place, texts.nav.placeTitle(place ?? ""));
   tab(mapTab, mapHref, current === "map", texts.nav.map, texts.nav.mapTitle, texts.nav.mapShort);
   if (climateTab) {

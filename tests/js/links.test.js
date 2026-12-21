@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { insideMap, mapHref, resultsHref, seasonOfDay, seasonYear } from "../../web/static/js/links.js";
+import {
+  insideMap, mapHref, publicQuery, publicYear, resultsHref, seasonOfDay, seasonYear, servedQuery, servedYear,
+} from "../../web/static/js/links.js";
 
 const BOX = { west: -25, east: 45, south: 34, north: 72 };
 
@@ -68,4 +70,35 @@ test("the altitude of a place travels in whole metres, or not at all", async () 
   const high = { ...asked, elevation: 1035 };
   assert.equal(new URL(resultsHref(high), "http://x").searchParams.get("alt"), "1035");
   assert.equal(new URL(mapHref(high), "http://x").searchParams.get("alt"), "1035");
+});
+
+test("an address writes the year of the simulation and its scenario, the pages read the served dates", () => {
+  const served = new URLSearchParams({ lieu: "Lyon", debut: "2479-12-21", fin: "2480-03-20", jour: "2480-02-29" });
+  const shown = publicQuery(served);
+  assert.equal(shown.get("debut"), "2079-12-21");
+  assert.equal(shown.get("fin"), "2080-03-20");
+  assert.equal(shown.get("jour"), "2080-02-29");
+  assert.equal(shown.get("scenario"), "ssp585");
+  assert.equal(servedQuery(shown).toString(), served.toString());
+  // SSP3-7.0 and the past: no scenario written, nothing moved.
+  const plain = new URLSearchParams({ debut: "2079-06-21", fin: "2079-09-20" });
+  assert.equal(publicQuery(plain).toString(), plain.toString());
+  assert.equal(servedQuery(plain).toString(), plain.toString());
+  // An address of before 20/12/2026, at served dates with the scenario, passes as it is.
+  assert.equal(servedQuery(new URLSearchParams({ debut: "2479-06-21", scenario: "ssp585" })).get("debut"), "2479-06-21");
+});
+
+test("a year of the maps is the model's, with its scenario", () => {
+  assert.deepEqual(publicYear(2479), { year: 2079, scenario: "ssp585" });
+  assert.deepEqual(publicYear(2079), { year: 2079, scenario: null });
+  assert.equal(servedYear(2079, "ssp585"), 2479);
+  assert.equal(servedYear(2079, null), 2079);
+  const asked = { season: "summer", year: 2479, place: "Lyon", latitude: 45.75, longitude: 4.85, day: "2479-07-14" };
+  const map = new URL(mapHref(asked), "http://x");
+  assert.equal(map.searchParams.get("annee"), "2079");
+  assert.equal(map.searchParams.get("jour"), "2079-07-14");
+  assert.equal(map.searchParams.get("scenario"), "ssp585");
+  const results = new URL(resultsHref(asked), "http://x");
+  assert.equal(results.searchParams.get("debut"), "2079-06-21");
+  assert.equal(results.searchParams.get("scenario"), "ssp585");
 });

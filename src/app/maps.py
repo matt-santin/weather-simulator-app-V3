@@ -45,9 +45,13 @@ log = logging.getLogger(__name__)
 # The groups of the map store, those of the point store (src.store.maps writes
 # them under the same names): read from PERIODS rather than imported from the
 # builder, which would load xarray, dask and the correction chain with it.
-SOURCES = tuple(p.source for p in PERIODS)
+SOURCES = tuple(p.source for p in PERIODS if not p.shift)
+# A shifted period (SSP5-8.5, store.py SHIFT) has its own map store, group
+# "cordex", its days in the years of the model: served 400 years later.
+SHIFTED = {p.source: p.shift for p in PERIODS if p.shift}
 
 STORE = Path(os.environ.get("WSA_MAP_STORE", DATA / "serve" / "map.zarr"))
+STORE585 = Path(os.environ.get("WSA_MAP_STORE585", DATA / "niveaux" / "map585.zarr"))
 VARIABLES = ("tasmax", "tasmin", "pr", "clt", "soil", "soil_anomaly")
 PRESSURE = "psl"
 COARSEN = 2  # cells of the store averaged, in latitude and longitude, for the isobars
@@ -92,7 +96,30 @@ class MapStore:
         if any(run != first for run in runs.values()):
             raise ValueError(f"{path}: les grandeurs ne viennent pas toutes de la meme simulation")
         self.simulation = Simulation.read(first)
+        self.shifts = self._shifted()
         self.built = max(a.attrs["built"] for a in self.arrays.values())
+
+    def _shifted(self) -> dict[str, int]:
+        """The shifted periods whose map store holds every variable served (and
+        the pressure when the isobars are): those only have maps."""
+        if not SHIFTED or not (STORE585 / "zarr.json").exists():
+            return {}
+        group = zarr.open_group(STORE585, mode="r").get("cordex")
+        names = self.variables + ([PRESSURE] if self.isobars else [])
+        if group is None or not all(n in group and "built" in group[n].attrs for n in names):
+            log.warning("%s : cartes SSP5-8.5 incompletes, non servies", STORE585)
+            return {}
+        for source in SHIFTED:
+            self.arrays.update({(source, n): group[n] for n in names})
+        return dict(SHIFTED)
+
+    def serves(self, source: str) -> bool:
+        return source in SOURCES or source in self.shifts
+
+    def _first(self, source: str, arr: zarr.Array) -> date:
+        """The first day of an array, in the dates the site serves."""
+        first = date.fromisoformat(arr.attrs["start"])
+        return first.replace(year=first.year + self.shifts.get(source, 0))
 
     def cells(self) -> dict:
         """The cells of every map: their rows and columns on the grid, and the grid."""
@@ -112,7 +139,7 @@ class MapStore:
         the temperatures and uint16 for rain and cloud cover, in hundredths or
         tenths: they are widened before being rescaled."""
         arr = self.arrays[source, name]
-        first = date.fromisoformat(arr.attrs["start"])
+        first = self._first(source, arr)
         k0, k1 = (start - first).days, (end - first).days + 1
         raw = arr[k0:k1][:, self.rows, self.cols]
         missing = raw == arr.attrs["_FillValue"]
@@ -127,7 +154,7 @@ class MapStore:
         has a cell without value (outside the CORDEX domain); and the grid: the
         centre of its north-west block and its step, in degrees."""
         arr = self.arrays[source, PRESSURE]
-        first = date.fromisoformat(arr.attrs["start"])
+        first = self._first(source, arr)
         k0, k1 = (start - first).days, (end - first).days + 1
         i0, i1, j0, j1 = self.box
         raw = arr[k0:k1, i0:i1, j0:j1]

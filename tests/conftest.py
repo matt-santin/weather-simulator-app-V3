@@ -18,7 +18,12 @@ from ERA5 and ERA5-Land.
 
 from __future__ import annotations
 
-from datetime import date
+import os
+
+# The small store has no SSP5-8.5 one beside it: the real one is not served to the tests.
+os.environ["WSA_STORE585"] = "/nonexistent/point585.zarr"
+
+from datetime import date  # noqa: E402
 from pathlib import Path
 
 import numpy as np

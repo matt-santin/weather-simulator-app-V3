@@ -224,8 +224,8 @@ export function diagram(answer, box = BOX) {
 }
 
 /** "2077-2091". */
-export function years({ start_year: first, end_year: last }) {
-  return `${first}-${last}`;
+export function years({ start_year: first, end_year: last, label = null }) {
+  return label ?? `${first}-${last}`;
 }
 
 function round(value) {

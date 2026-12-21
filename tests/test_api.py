@@ -31,8 +31,8 @@ def test_config_serves_the_two_periods(client: TestClient) -> None:
     assert config["coverage_start"] == "1970-01-01"
     assert config["coverage_end"] == "2100-12-31"
     assert config["periods"] == [
-        {"start": "1970-01-01", "end": "2025-12-31", "origin": "observed"},
-        {"start": "2027-01-01", "end": "2100-12-31", "origin": "simulated"},
+        {"start": "1970-01-01", "end": "2025-12-31", "origin": "observed", "scenario": None, "shift": 0},
+        {"start": "2027-01-01", "end": "2100-12-31", "origin": "simulated", "scenario": "RCP 4.5", "shift": 0},
     ]
     assert config["max_days"] == 92
     assert config["normals"] == [
@@ -327,17 +327,20 @@ def test_kinds_split_20_60_20() -> None:
 
 
 def test_the_seasons_of_each_epoch_are_ranked_by_tasmax(client: TestClient) -> None:
+    from src.app.levels import LEVELS
+
     response = client.get("/api/kinds", params={**GRENOBLE, "start": "2030-06-21", "end": "2030-09-20"})
     assert response.status_code == 200
     epochs = {e["id"]: e for e in response.json()["epochs"]}
-    assert list(epochs) == ["old", "new", "future"]
-    today, later = epochs["old"], epochs["future"]
+    assert list(epochs) == ["old", "actuel", "p2", "p25", "p3", "p35"]
+    today, later = epochs["old"], epochs["p2"]
     assert today["origin"] == "observed" and later["origin"] == "simulated"
-    assert epochs["new"]["origin"] is None  # 2011-2025 past, 2027-2050 simulated
     assert sorted(today["cool"] + today["normal"] + today["warm"]) == list(range(1970, 2011))
     assert (len(today["cool"]), len(today["warm"])) == (8, 8)
-    new = epochs["new"]["cool"] + epochs["new"]["normal"] + epochs["new"]["warm"]
-    assert 2026 not in new and len(new) == 39
+    for level in LEVELS:
+        e = epochs[level.id]
+        assert sorted(e["cool"] + e["normal"] + e["warm"]) == list(level.years) == e["years"]
+        assert e["world"] == level.world and e["shift"] is not None
     values = {int(y): v for y, v in today["values"].items()}
     assert max(values[y] for y in today["cool"]) <= min(values[y] for y in today["normal"])
     assert max(values[y] for y in today["normal"]) <= min(values[y] for y in today["warm"])
@@ -348,24 +351,34 @@ def test_the_seasons_of_each_epoch_are_ranked_by_tasmax(client: TestClient) -> N
         return sum(expected(source, d, "tasmax", fine=True) for d in days) / len(days)
 
     assert values[2010] == pytest.approx(mean("era5", 2010), abs=0.051)
-    assert {int(y): v for y, v in later["values"].items()}[2070] == pytest.approx(
-        mean("cordex", 2070), abs=0.051)
+    year = later["years"][0]
+    assert {int(y): v for y, v in later["values"].items()}[year] == pytest.approx(
+        mean("cordex", year), abs=0.051)
+    # The shift: mean of the level minus mean of 1976-2005, same dates.
+    base = sum(mean("era5", y) for y in range(1976, 2006)) / 30
+    level = sum(later["values"].values()) / len(later["values"])
+    assert later["shift"] == pytest.approx(level - base, abs=0.06)
 
 
-def test_the_winters_running_into_2026_or_2101_are_left_out(client: TestClient) -> None:
+def test_the_winters_running_into_2101_are_left_out(client: TestClient, monkeypatch) -> None:
+    # No level of the small store reaches 2100 since the levels are centred (20/12/2026): one is made up.
+    from src.app.api import kinds
+    monkeypatch.setattr(kinds, "EPOCHS", (*kinds.EPOCHS, kinds.Epoch("fin", tuple(range(2090, 2101)), 4.0)))
     answer = client.get("/api/kinds", params={**GRENOBLE, "start": "2030-12-21", "end": "2031-03-20"}).json()
     epochs = {e["id"]: e for e in answer["epochs"]}
-    new = epochs["new"]["cool"] + epochs["new"]["normal"] + epochs["new"]["warm"]
-    assert 2025 not in new and 2026 not in new and 2024 in new and 2027 in new
-    end = epochs["future"]["cool"] + epochs["future"]["normal"] + epochs["future"]["warm"]
+    end = epochs["fin"]["cool"] + epochs["fin"]["normal"] + epochs["fin"]["warm"]
     assert 2100 not in end and 2099 in end
 
 
 def test_the_config_serves_the_epochs(client: TestClient) -> None:
     config = client.get("/api/config").json()
-    assert [(e["id"], e["first"], e["last"]) for e in config["epochs"]] == [
-        ("old", 1970, 2010), ("new", 2011, 2050), ("future", 2051, 2100)]
-    assert config["epochs_default"] == "new"
+    ids = [e["id"] for e in config["epochs"]]
+    # The notches of the home slider (20/12/2026); the small store has no SSP5-8.5, so no +4 °C.
+    assert ids == ["old", "actuel", "p2", "p25", "p3", "p35"]
+    assert config["epochs"][0]["years"] == list(range(1970, 2011))
+    assert [e["world"] for e in config["epochs"][1:]] == [1.5, 2.0, 2.5, 3.0, 3.5]
+    assert [e["tracc"] for e in config["epochs"][1:]] == [None, 2050, None, 2100, None]
+    assert config["epochs_default"] == "p2"
 
 
 @pytest.fixture
@@ -736,11 +749,14 @@ def test_a_missing_map_store_is_silent_and_a_broken_one_is_logged(tmp_path, capl
 
 def test_an_answer_carries_its_mark_and_a_mark_that_holds_is_answered_304(client: TestClient) -> None:
     first = client.get("/api/config")
-    assert first.headers["cache-control"] == "public, max-age=3600"
+    assert first.headers["cache-control"] == "no-cache"  # asked again on every page
     mark = first.headers["etag"]
     again = client.get("/api/config", headers={"If-None-Match": mark})
     assert again.status_code == 304 and not again.content and again.headers["etag"] == mark
+    assert again.headers["cache-control"] == "no-cache"
     assert client.get("/api/config", headers={"If-None-Match": 'W/"autre"'}).status_code == 200
+    other = client.get("/api/kinds", params={**GRENOBLE, "start": "2030-06-21", "end": "2030-09-20"})
+    assert other.headers["cache-control"] == "public, max-age=3600" and other.headers["etag"] == mark
 
 
 def test_a_refusal_is_not_kept(client: TestClient) -> None:
@@ -831,6 +847,34 @@ def test_the_head_of_a_results_page_is_filled_for_its_search(client: TestClient)
     assert "api/card.png?latitude=" in page and 'name="twitter:card"' in page
 
 
+def test_a_season_of_a_level_is_shared_by_its_level_not_its_year(client: TestClient) -> None:
+    lat, lon = _inside(app.dependency_overrides[get_store]())
+    page = client.get("/resultats", params={"lieu": "Lyon", "lat": lat, "lon": lon, "debut": "2063-06-21",
+                                            "fin": "2063-09-20", "epoque": "p25"}).text
+    assert "<title>Été, monde à +2,5 °C, à Lyon · Météo 2100</title>" in page
+    assert '<meta property="og:title" content="Été, monde à +2,5 °C, à Lyon" />' in page
+    assert "2063" not in page.split('name="description" content="')[1].split('"')[0]
+
+
+def test_an_address_names_the_year_of_the_simulation_and_its_scenario() -> None:
+    from src.app.api import share
+    from src.app.store import SHIFT
+    # SSP5-8.5 is served SHIFT years later (store.py): the address writes 2079, the store reads 2479.
+    assert share.served("2079-06-21", "ssp585") == f"{2079 + SHIFT}-06-21"
+    assert share.served("2479-06-21", "ssp585") == "2479-06-21"  # an address of before 20/12/2026
+    assert share.served("2079-06-21", None) == "2079-06-21"
+    assert share.served("x", "ssp585") == "x"
+    assert share.level_name("p35") == "monde à +3,5 °C" and share.level_name("actuel") == "climat actuel"
+    assert share.level_name("old") is None and share.level_name(None) is None
+
+
+def test_the_pages_shift_the_dates_as_the_store_does() -> None:
+    from pathlib import Path
+    from src.app.store import SHIFT
+    links = (Path(__file__).parents[1] / "web" / "static" / "js" / "links.js").read_text()
+    assert f"export const SHIFTS = {{ ssp585: {SHIFT} }};" in links
+
+
 def test_an_address_that_is_no_search_still_gets_its_page_and_nothing_unescaped(client: TestClient) -> None:
     answer = client.get("/resultats", params={"lieu": '<script>alert(1)</script>"', "lat": "abc",
                                               "lon": "2", "debut": "x", "fin": "y"})
@@ -881,3 +925,6 @@ def test_the_rank_counts_the_observed_years_warmer_than_the_season_shown(client:
         assert (rank["first"], rank["last"], rank["total"]) == (others[0], others[-1], len(others))
         assert rank["warmer"] == len(warmer)
         assert rank["warmer_years"] == (warmer if len(warmer) <= 3 else [])
+        cooler = [y for y in others if mean(y, start, end, "era5") < shown]
+        assert rank["cooler"] == len(cooler)
+        assert rank["cooler_years"] == (cooler if len(cooler) <= 3 else [])

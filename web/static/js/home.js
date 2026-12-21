@@ -27,9 +27,9 @@ import { pad } from "./calendar.js";
 import { applyTexts, el } from "./dom.js";
 import { texts } from "./i18n.js";
 import { wireHints } from "./hint.js";
-import { elevationOf } from "./links.js";
+import { elevationOf, publicQuery } from "./links.js";
 import {
-  DRAWN, anyYearOf, dayOf, draw, epochLabel, extraLabels, extrasOf, kindChoices,
+  DRAWN, anyYearOf, dayOf, draw, epochLabel, extraLabels, extrasOf, kindChoices, levelYears,
 } from "./kinds.js";
 import { rotate } from "./prompt.js";
 import { rangeOf, seasonOf, yearsFor } from "./season.js";
@@ -52,6 +52,7 @@ const to = document.getElementById("fin");
 const dayField = document.getElementById("jour");
 const kindField = document.getElementById("type-tire");
 const epochField = document.getElementById("epoque-tiree");
+const scenarioField = document.getElementById("scenario-tire");
 const status = document.getElementById("status");
 const placeStatus = document.getElementById("place-status");
 const found = document.getElementById("found");
@@ -63,9 +64,14 @@ const seasonPick = document.getElementById("saison");
 const yearPick = document.getElementById("annee");
 const kindSeasonPick = document.getElementById("saison-type");
 const epochPick = document.getElementById("epoque");
+const epochName = document.getElementById("epoque-nom");
+const epochTicks = document.getElementById("epoque-crans");
 const kindPick = document.getElementById("type");
 const kindLabel = document.querySelector('label[for="type"]');
 const kindExtras = document.getElementById("kind-extras");
+const epochWhen = document.getElementById("epoch-when");
+const epochWhenText = document.getElementById("epoch-when-text");
+const epochNote = document.getElementById("epoch-note");
 const go = document.getElementById("go");
 const coverage = document.getElementById("coverage");
 
@@ -101,6 +107,7 @@ loadConfig()
     coverage.textContent = `${texts.warning.coverage(periodsText(served))} `;
     fillYears();
     fillEpochs();
+    nameModes();
   })
   .catch((error) => say(error.message));
 
@@ -342,16 +349,81 @@ function chosenKind() {
   return tickedExtra() ?? kindPick.value;
 }
 
-/** The epochs, as /api/config serves them. */
+/** The years of the past on its button, from the observed periods. */
+function nameModes() {
+  const observed = config.periods.filter((p) => p.origin === "observed");
+  if (observed.length === 0) return;
+  const first = Math.min(...observed.map((p) => Number(p.start.slice(0, 4))));
+  const last = Math.max(...observed.map((p) => Number(p.end.slice(0, 4))));
+  seasonButton.textContent = texts.form.modeSeasonYears(first, last);
+}
+
+// The past climate stays served (the winter suggestions of the results page
+// read it) but is not offered here: the past is asked for by year (17/12/2026).
+const PAST_EPOCH = "old";
+
+/** The levels of the slider, coldest first, as /api/config serves them. */
+let levels = [];
+
+/** The id of the level the slider is on, or null before /api/config. */
+function chosenEpoch() {
+  return levels[Number(epochPick.value)]?.id ?? null;
+}
+
+/**
+ * The slider of the future (20/12/2026): one notch a level, the world warming
+ * of each under the track, a click on it moving there.
+ */
 function fillEpochs() {
   if (!config?.epochs) return;
-  epochPick.replaceChildren(
-    ...config.epochs.map((epoch) =>
-      el("option", { text: epochLabel(epoch), attrs: { value: epoch.id } }),
-    ),
+  levels = config.epochs.filter((epoch) => epoch.id !== PAST_EPOCH);
+  epochPick.max = String(levels.length - 1);
+  epochPick.value = String(Math.max(0, levels.findIndex((epoch) => epoch.id === config.epochs_default)));
+  epochTicks.style.setProperty("--notches", String(levels.length));
+  epochTicks.replaceChildren(
+    ...levels.map((epoch, k) => {
+      const tick = el("button", {
+        className: "epoch-tick",
+        text: texts.form.notch(epoch.world),
+        attrs: { type: "button", tabindex: "-1", "aria-hidden": "true", style: `--k: ${k}` },
+      });
+      tick.addEventListener("click", () => {
+        epochPick.value = String(k);
+        sayWhen();
+      });
+      return tick;
+    }),
   );
-  epochPick.value = config.epochs_default;
+  sayWhen();
 }
+
+/**
+ * When the level chosen is reached, under the list (19/12/2026): the level is
+ * named by its warming only, its dates depend on the scenario.
+ */
+let trajectory = null;
+function sayWhen() {
+  const id = chosenEpoch();
+  const epoch = levels.find((e) => e.id === id);
+  if (epoch) {
+    epochName.textContent = epochLabel(epoch);
+    epochPick.setAttribute("aria-valuetext", epochLabel(epoch));
+    for (const [k, tick] of [...epochTicks.children].entries()) tick.classList.toggle("on", k === Number(epochPick.value));
+  }
+  if (!epochWhen) return;
+  const dates = levelYears(trajectory, id);
+  epochWhenText.textContent = texts.form.levelBrief(id, dates);
+  epochNote.textContent = texts.form.levelDetail(id, dates);
+  epochWhen.hidden = !epochWhenText.textContent;
+}
+fetch("/static/geo/trajectoires.json")
+  .then((response) => (response.ok ? response.json() : null))
+  .then((data) => {
+    trajectory = data;
+    sayWhen();
+  })
+  .catch(() => {});
+epochPick.addEventListener("input", sayWhen);
 
 /**
  * The kind mode, on submission: rank the seasons of the place, draw a year of
@@ -364,7 +436,7 @@ function fillEpochs() {
 async function drawSeason(button) {
   const lat = Number(latitude.value);
   const season = kindSeasonPick.value;
-  const epoch = config.epochs.find((e) => e.id === epochPick.value);
+  const epoch = config.epochs.find((e) => e.id === chosenEpoch());
   const asked = epoch && rangeOf(season, anyYearOf(epoch, yearsFor(season, lat, config)), lat);
   if (!asked) {
     say(texts.form.noYear);
@@ -393,11 +465,15 @@ async function drawSeason(button) {
       say(reason);
       return;
     }
-    from.value = range.start;
-    to.value = range.end;
+    // The address writes the year of the simulation and its scenario (links.js).
     const day = dayOf(ranked, kind);
-    dayField.value = day ?? "";
+    const shown = publicQuery(new URLSearchParams({ debut: range.start, fin: range.end, ...(day ? { jour: day } : {}) }));
+    from.value = shown.get("debut");
+    to.value = shown.get("fin");
+    dayField.value = shown.get("jour") ?? "";
     dayField.disabled = !day;
+    scenarioField.value = shown.get("scenario") ?? "";
+    scenarioField.disabled = !shown.get("scenario");
     kindField.value = kind;
     epochField.value = epoch.id;
     kindField.disabled = epochField.disabled = false;
@@ -424,7 +500,10 @@ async function drawSeason(button) {
  */
 function fillYears() {
   if (!config) return;
-  const years = yearsFor(seasonPick.value, Number(latitude.value), config);
+  // The past only (12/12/2026): the future is asked for by warming level, in the
+  // kind mode, never by year.
+  const observed = { ...config, periods: config.periods.filter((p) => p.origin === "observed") };
+  const years = yearsFor(seasonPick.value, Number(latitude.value), observed);
   if (years.length === 0) return;
 
   if (chosenYear === null) chosenYear = defaultYear(years);
@@ -485,7 +564,7 @@ form.addEventListener("submit", (event) => {
   }
   // A year chosen by hand was drawn from nothing: a page brought back by the
   // browser may still hold the fields of an earlier draw.
-  kindField.disabled = epochField.disabled = dayField.disabled = true;
+  kindField.disabled = epochField.disabled = dayField.disabled = scenarioField.disabled = true;
   if (!kindPanel.hidden) {
     event.preventDefault();
     if (!config) {

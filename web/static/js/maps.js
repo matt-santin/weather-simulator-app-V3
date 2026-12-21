@@ -42,9 +42,12 @@ import {
   zoomAt,
 } from "./mapview.js";
 import * as present from "./present.js";
-import { climatesHref, elevationOf, insideMap, MAP_LATITUDE, resultsHref } from "./links.js";
+import {
+  climatesHref, elevationOf, insideMap, MAP_LATITUDE, publicQuery, publicYear, resultsHref, servedQuery, servedYear,
+} from "./links.js";
 import { fillNav } from "./nav.js";
-import { rangeOf, yearsFor } from "./season.js";
+import { epochLabel, isLevel } from "./kinds.js";
+import { rangeOf } from "./season.js";
 
 /** Europe is northern: the seasons are read at this latitude. */
 const LATITUDE = MAP_LATITUDE;
@@ -53,13 +56,17 @@ const CLICK = 5;
 /** Country names in French, from their ISO codes (GeoNames gives codes). */
 const COUNTRIES = new Intl.DisplayNames(["fr"], { type: "region" });
 const SEASONS = ["spring", "summer", "autumn", "winter"];
-const DEFAULT = { variable: "tasmax", season: "summer", year: 2100 };
+const DEFAULT = { variable: "tasmax", season: "summer", year: 2085, epoch: "p3" };
+const PAST = "passe";
 const SPEEDS = [1, 3, 8];
 
 const title = document.getElementById("maps-title");
 const variableField = document.getElementById("maps-variable");
 const seasonField = document.getElementById("maps-season");
 const yearField = document.getElementById("maps-year");
+const epochField = document.getElementById("maps-epoch");
+const epochName = document.getElementById("maps-epoch-name");
+const epochTicks = document.getElementById("maps-epoch-ticks");
 const isobarsField = document.getElementById("maps-isobars");
 const isobarsBox = document.getElementById("maps-isobars-field");
 const citiesField = document.getElementById("maps-cities");
@@ -185,6 +192,12 @@ async function boot() {
     fillYears(seasonField.value, Number(yearField.value));
     load();
   });
+  // The name follows the thumb; the map, its release (a drag does not load every notch).
+  epochField.addEventListener("input", sayEpoch);
+  epochField.addEventListener("change", () => {
+    fillYears(seasonField.value, null);
+    load();
+  });
   yearField.addEventListener("change", load);
   isobarsBox.hidden = !state.cells.isobars;
   isobarsField.checked = state.cells.isobars && asked.isobars;
@@ -217,14 +230,18 @@ async function boot() {
 
 /** The variable, season and year in the URL, or the default. */
 function fromUrl() {
-  const query = new URLSearchParams(window.location.search);
+  // The year of the simulation and its scenario (`annee=2079&scenario=ssp585`),
+  // read at the dates served (links.js, 20/12/2026).
+  const written = new URLSearchParams(window.location.search);
+  const query = servedQuery(written);
   const offered = state.cells.variables;
   const variable = offered.includes(query.get("grandeur")) ? query.get("grandeur") : DEFAULT.variable;
   const season = SEASONS.includes(query.get("saison")) ? query.get("saison") : DEFAULT.season;
-  const year = Number(query.get("annee")) || DEFAULT.year;
+  const year = servedYear(Number(query.get("annee")) || DEFAULT.year, written.get("scenario"));
   const day = /^\d{4}-\d{2}-\d{2}$/.test(query.get("jour") ?? "") ? query.get("jour") : null;
   return {
     variable, season, year, day,
+    epoch: query.get("epoque"),
     isobars: query.get("isobares") === "1",
     cities: query.get("villes") !== "0",
     place: placeOf(query),
@@ -272,19 +289,125 @@ function choose(name) {
   fillBands();
 }
 
-function fillPeriod({ season, year }) {
+function fillPeriod({ season, year, epoch }) {
   seasonField.replaceChildren(
     ...SEASONS.map((name) => el("option", { text: texts.season[name], attrs: { value: name } })),
   );
   seasonField.value = season;
+  const levels = state.config.epochs.filter(isLevel);
+  const past = observed();
+  epochs = [
+    { id: PAST, name: texts.maps.epochPast(past.first, past.last), notch: texts.maps.pastNotch },
+    ...levels.map((e) => ({ id: e.id, name: epochLabel(e), notch: texts.form.notch(e.world) })),
+  ];
+  epochField.max = String(epochs.length - 1);
+  epochTicks.style.setProperty("--notches", String(epochs.length));
+  epochTicks.replaceChildren(...epochs.map((e, k) => {
+    const tick = el("button", {
+      className: "epoch-tick",
+      text: e.notch,
+      attrs: { type: "button", tabindex: "-1", "aria-hidden": "true", style: `--k: ${k}` },
+    });
+    tick.addEventListener("click", () => {
+      if (epochId() === e.id) return;
+      setEpoch(e.id);
+      fillYears(seasonField.value, null);
+      load();
+    });
+    return tick;
+  }));
+  // The level of the URL; else the past for an observed year, the level that
+  // holds the year, or the default.
+  const named = levels.find((e) => e.id === epoch);
+  const holding = levels.find((e) => e.years.includes(year));
+  setEpoch(named?.id ?? (year >= past.first && year <= past.last ? PAST : holding?.id ?? DEFAULT.epoch));
   fillYears(season, year);
 }
 
-/** The years this season can be shown in; the year kept if it still can. */
+/** The notches of the slider of the climates: the past, then the levels. */
+let epochs = [];
+
+/** The id of the notch the slider is on. */
+function epochId() {
+  return epochs[Number(epochField.value)]?.id ?? PAST;
+}
+
+function setEpoch(id) {
+  epochField.value = String(Math.max(0, epochs.findIndex((e) => e.id === id)));
+  sayEpoch();
+}
+
+/** The name of the notch over the track, and the notch lit under it. */
+function sayEpoch() {
+  const k = Number(epochField.value);
+  epochName.textContent = epochs[k]?.name ?? "";
+  epochField.setAttribute("aria-valuetext", epochs[k]?.name ?? "");
+  for (const [j, tick] of [...epochTicks.children].entries()) tick.classList.toggle("on", j === k);
+}
+
+/** The first and last years of the observed periods. */
+function observed() {
+  const periods = state.config.periods.filter((p) => p.origin === "observed");
+  return {
+    first: Math.min(...periods.map((p) => Number(p.start.slice(0, 4)))),
+    last: Math.max(...periods.map((p) => Number(p.end.slice(0, 4)))),
+  };
+}
+
+/** The level chosen, or null for the past. */
+function shownLevel() {
+  return state.config.epochs.find((e) => e.id === epochId() && isLevel(e)) ?? null;
+}
+
+/** The period a season is served in, if the maps have it: SSP5-8.5 only when the server says so. */
+function periodOf(range) {
+  return state.config.periods.find(
+    (p) => range.start >= p.start && range.end <= p.end && (!p.shift || state.config.map_shifted),
+  );
+}
+
+/**
+ * The years this season can be shown in: the observed ones, or those of the
+ * level, by scenario, each named by the year of the model (20/12/2026: a level
+ * is a block of years of each run). The year kept if it still can, else the
+ * last observed one, or the first of the level.
+ */
 function fillYears(season, wanted) {
-  const years = yearsFor(season, LATITUDE, state.config);
-  yearField.replaceChildren(...years.map((year) => el("option", { text: String(year) })));
-  yearField.value = String(years.includes(wanted) ? wanted : years.at(-1));
+  const level = shownLevel();
+  const options = [];
+  if (level) {
+    for (const year of level.years) {
+      const range = rangeOf(season, year, LATITUDE);
+      const period = range && periodOf(range);
+      if (period) options.push({ year, model: year - (period.shift ?? 0), scenario: period.scenario });
+    }
+    options.sort((a, b) => a.scenario.localeCompare(b.scenario) || a.model - b.model);
+  } else {
+    const { first, last } = observed();
+    for (let year = first; year <= last; year += 1) {
+      const range = rangeOf(season, year, LATITUDE);
+      if (range && periodOf(range)?.origin === "observed") options.push({ year });
+    }
+  }
+  const option = (o) => el("option", { text: String(level ? o.model : o.year), attrs: { value: String(o.year) } });
+  const scenarios = [...new Set(options.map((o) => o.scenario))];
+  yearField.replaceChildren(...(level
+    ? scenarios.map((scenario) => el(
+      "optgroup",
+      { attrs: { label: texts.maps.levelGroup(scenario) } },
+      options.filter((o) => o.scenario === scenario).map(option),
+    ))
+    : options.map(option)));
+  const years = options.map((o) => o.year);
+  const fallback = level ? years[0] : years.at(-1);
+  yearField.value = String(years.includes(wanted) ? wanted : fallback);
+}
+
+/** The model year and scenario of the season on screen, for a level. */
+function modelOf(season, year) {
+  const range = rangeOf(season, year, LATITUDE);
+  const period = range && periodOf(range);
+  return period ? { year: year - (period.shift ?? 0), scenario: period.scenario } : null;
 }
 
 function fillSpeeds() {
@@ -329,7 +452,11 @@ async function load() {
   play(false);
   const variable = state.variable;
   const isobars = isobarsField.checked;
-  const query = { grandeur: variable, saison: season, annee: String(year) };
+  const level = shownLevel();
+  const shown = publicYear(year);
+  const query = { grandeur: variable, saison: season, annee: String(shown.year) };
+  if (shown.scenario) query.scenario = shown.scenario;
+  if (level) query.epoque = level.id;
   if (isobars) query.isobares = "1";
   if (!citiesField.checked) query.villes = "0";
   if (state.place) {
@@ -340,7 +467,15 @@ async function load() {
   }
   history.replaceState(null, "", `?${new URLSearchParams(query)}`);
   linkHere();
-  title.textContent = texts.maps.title(texts.maps.variables[variable], texts.season[season], year);
+  // A season of a level: its dates without their year, the level in the title.
+  present.hideYears(level !== null);
+  title.textContent = level
+    ? texts.maps.levelTitle(texts.maps.variables[variable], texts.season[season], texts.summary.levelNames[level.id])
+    : texts.maps.title(texts.maps.variables[variable], texts.season[season], year);
+  const model = level ? modelOf(season, year) : null;
+  warningNote.textContent = model
+    ? texts.maps.levelNote(model.year, model.scenario)
+    : texts.maps.simulated(state.config.simulation);
   document.title = `${title.textContent} · ${texts.maps.pageTitle}`;
   failure.hidden = true;
   status.textContent = texts.maps.loading;
@@ -854,6 +989,7 @@ function shownPeriod() {
     season: seasonField.value,
     year: Number(yearField.value),
     day: state.season ? dateOf(state.current) : null,
+    epoch: shownLevel()?.id ?? null,
   };
 }
 
@@ -877,6 +1013,9 @@ function bar() {
     current: "map",
     season: seasonField.value,
     year: Number(yearField.value),
+    label: shownLevel()
+      ? texts.summary.levelHeading(texts.season[seasonField.value], texts.summary.levelNames[shownLevel().id], "")
+      : null,
     place: place?.place ?? null,
     // The tab leads to the top of the results; the link of the panel, to the day.
     placeHref: place ? resultsHref({ ...place, ...shownPeriod(), day: null }) : null,
@@ -889,7 +1028,8 @@ function bar() {
 function keepDay() {
   if (!state.season || state.playing) return;
   const url = new URL(window.location.href);
-  url.searchParams.set("jour", dateOf(state.current));
+  const day = dateOf(state.current);
+  url.searchParams.set("jour", publicQuery(new URLSearchParams({ debut: day, jour: day })).get("jour"));
   history.replaceState(null, "", url);
 }
 
@@ -1086,3 +1226,4 @@ function wirePlayer() {
     event.preventDefault();
   });
 }
+

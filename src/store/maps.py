@@ -26,10 +26,12 @@ incomplete.
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 import sys
 import time
 from datetime import date
+from pathlib import Path
 
 import numpy as np
 import xarray as xr
@@ -39,14 +41,25 @@ from zarr.codecs import BloscCodec
 from src.config import ARCHIVE, DATA
 from src.store.build import STORE as POINT
 
-STORE = DATA / "serve" / "map.zarr"
+# WSA_MAP_STORE and WSA_MAP_SOURCES build another map store, from the point
+# store WSA_STORE names: SSP5-8.5 for the warming levels, cordex only.
+STORE = Path(os.environ.get("WSA_MAP_STORE", DATA / "serve" / "map.zarr"))
 DAYS = 32  # days per chunk
 SOURCES = {"era5": (date(1970, 1, 1), date(2025, 12, 31)), "cordex": (date(2027, 1, 1), date(2100, 12, 31))}
-EPOCH = date(1970, 1, 1)
+if os.environ.get("WSA_MAP_SOURCES"):
+    SOURCES = {s: SOURCES[s] for s in os.environ["WSA_MAP_SOURCES"].split(",")}
 
 log = logging.getLogger("maps")
 log.setLevel(logging.INFO)
 log.addHandler(logging.StreamHandler())
+
+
+def origin(time: zarr.Array) -> date:
+    """The day 0 of a time axis: "days since 1970-01-01 00:00:00", or 2015 for SSP5-8.5."""
+    units = time.attrs["units"]
+    if not (units.startswith("days since ") and units.endswith(" 00:00:00")):
+        raise ValueError(f"axe des temps : unite {units}")
+    return date.fromisoformat(units[len("days since "):-len(" 00:00:00")])
 
 
 def write_grid(point: zarr.Group) -> tuple[int, int]:
@@ -69,7 +82,7 @@ def build(point: zarr.Group, source: str, name: str, ny: int, nx: int) -> None:
     t0 = time.time()
     first, last = SOURCES[source]
     src = point[source][name]
-    k0 = (first - EPOCH).days - int(point[source]["time"][0])
+    k0 = (first - origin(point[source]["time"])).days - int(point[source]["time"][0])
     n = (last - first).days + 1
     qy, qx = (ny + 1) // 2, (nx + 1) // 2
     shutil.rmtree(STORE / source / name, ignore_errors=True)

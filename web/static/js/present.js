@@ -124,13 +124,27 @@ export function monthLabel(iso) {
   return MONTH.format(new Date(iso));
 }
 
+// A season of a warming level (12/12/2026): the year of the simulation is no
+// date of the future, so the dates are written without it.
+let yearless = false;
+
+/** Write every date of the page without its year (a season of a level), or with it again. */
+export function hideYears(hide = true) {
+  yearless = hide;
+}
+
 /** "juillet 2046": the line that opens each month on the calendar. */
 export function monthYear(iso) {
-  return MONTH_YEAR.format(new Date(iso));
+  return (yearless ? MONTH : MONTH_YEAR).format(new Date(iso));
 }
 
 /** "14 juillet 2046" — the header, where there is room. */
 export function fullDate(iso) {
+  return (yearless ? DAY_MONTH : FULL).format(new Date(iso));
+}
+
+/** "14 juillet 2046", always: a date that is no day of the season (the provenance). */
+export function datedFull(iso) {
   return FULL.format(new Date(iso));
 }
 

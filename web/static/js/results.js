@@ -45,10 +45,13 @@ import { applyTexts, el } from "./dom.js";
 import { wireHints } from "./hint.js";
 import { decimal, detail, tiles } from "./matrix.js";
 import { texts } from "./i18n.js";
+import { drawTrajectory } from "./trajectory.js";
 import * as present from "./present.js";
-import { elevationOf, insideMap, MAP_LATITUDE, mapHref, seasonOfDay, seasonYear } from "./links.js";
+import {
+  elevationOf, insideMap, MAP_LATITUDE, mapHref, publicQuery, seasonOfDay, seasonYear, servedQuery,
+} from "./links.js";
 import { fillNav } from "./nav.js";
-import { DRAWN, drawAnother, kindLabels, kindsOf } from "./kinds.js";
+import { DRAWN, dayOf, draw, drawAnother, isLevel, kindLabels, kindsOf, levelYears } from "./kinds.js";
 import { dominantSeason, rangeOf, yearsFor } from "./season.js";
 import { content as shareCard } from "./sharecard.js";
 import { wireShare } from "./sharing.js";
@@ -81,6 +84,7 @@ const bandScroll = document.getElementById("days-scroll");
 const chartPanel = document.getElementById("chart-panel");
 const provenance = document.getElementById("provenance");
 const provenanceGrid = document.getElementById("provenance-grid");
+const provenanceObserved = document.getElementById("provenance-observed");
 
 const compare = document.getElementById("compare");
 const compareToggle = document.getElementById("compare-toggle");
@@ -147,7 +151,7 @@ const summaryKindText = document.getElementById("summary-kind-text");
 const summaryRedraw = document.getElementById("summary-redraw");
 
 /**
- * The season came from "Choisir un type de saison" (?type&epoque, written by
+ * The season came from "Météo future" (?type&epoque, written by
  * the home form): the summary says which kind of which epoch, and for a kind
  * drawn at random offers another year of it. An address without them, or with
  * values the form does not offer, shows nothing.
@@ -157,30 +161,56 @@ function showKind(config) {
   const kind = query.get("type");
   const epoch = config.epochs.find((e) => e.id === query.get("epoque"));
   const label = kindLabels(season)[kind];
-  if (!epoch || !label || !kindsOf(season).includes(kind) || !wholeSeason(asked.start, asked.end)) return;
+  const known = Boolean(label) && kindsOf(season).includes(kind);
+  // A season of a level opened from the maps has no kind: the level is still explained.
+  if (!epoch || !(known || shownLevel) || !wholeSeason(asked.start, asked.end)) return;
   const words = texts.summary;
   const of = words.epochOf[epoch.id] ?? "";
-  const drawn = DRAWN.includes(kind);
-  summaryKindText.textContent = drawn
-    ? words.drawn(words.seasons[season][0], label, of, epoch.first, epoch.last)
-    : words.fixed(label, of, epoch.first, epoch.last);
+  const drawn = known && DRAWN.includes(kind);
+  if (shownLevel) {
+    const singular = words.seasons[season][0];
+    // One sentence (20/12/2026): its date once the chart's data is in (kinds.js, levelYears).
+    const say = (years) => {
+      const when = words.levelWhen(epoch.id, years);
+      summaryKindText.textContent = !known
+        ? words.levelOnly(epoch.id, when)
+        : drawn ? words.levelDrawn(singular, label, epoch.id, when) : words.levelFixed(label, of, when);
+    };
+    say(null);
+    trajectories()
+      .then((data) => say(levelYears(data, epoch.id)))
+      .catch(() => {});
+    offerLevels(config, epoch, known ? kind : null);
+  } else {
+    summaryKindText.textContent = drawn
+      ? words.drawn(words.seasons[season][0], label, of, epoch.first, epoch.last)
+      : words.fixed(label, of, epoch.first, epoch.last);
+  }
   summaryKind.hidden = false;
-  if (!drawn) return;
+  // Another year: of the same kind, or of the level when the season has no kind
+  // (opened from the maps). A record has one year only: no button.
+  if (!drawn && !(shownLevel && !known)) return;
+  const redrawLabel = summaryRedraw.querySelector(".summary-share-label");
+  if (shownLevel) {
+    redrawLabel.textContent = words.redrawLevel(words.seasons[season][0], known ? label : "");
+    summaryRedraw.title = words.redrawLevelTitle;
+  }
   summaryRedraw.hidden = false;
   summaryRedraw.addEventListener("click", async () => {
     summaryRedraw.disabled = true;
-    summaryRedraw.textContent = words.redrawing;
+    redrawLabel.textContent = words.redrawing;
     try {
       const answer = await seasonKinds(asked);
       const ranked = answer.epochs.find((e) => e.id === epoch.id);
-      const year = drawAnother(ranked, kind, Number(asked.start.slice(0, 4)));
+      const shown = Number(asked.start.slice(0, 4));
+      const year = drawn ? drawAnother(ranked, kind, shown) : anotherOf(ranked?.years ?? [], shown);
       const range = year === null ? null : rangeOf(season, year, asked.latitude);
       if (!range) throw new Error("no other year");
       const next = new URLSearchParams(query);
       next.set("debut", range.start);
       next.set("fin", range.end);
       next.delete("jour");
-      window.location.assign(`/resultats?${next}`);
+      window.location.assign(`/resultats?${publicQuery(next)}`);
     } catch {
       // No other year of this kind, or the server did not answer: the button
       // goes, the season shown stays.
@@ -200,6 +230,127 @@ function showKind(config) {
  */
 let otherSeasons = null;
 
+/**
+ * The warming level the season shown belongs to (?epoque, written by the home
+ * form), or null: then the page reads the year as before. A level only when the
+ * year of the season is one of the level's own.
+ */
+let shownLevel = null;
+
+/** "Saison tirée de l'année 2085 de la simulation (SSP5-8.5)": the year of the
+ * run and its scenario, the SSP5-8.5 years being served 400 years later
+ * (store.py, SHIFT). */
+/** A year of `years` other than `shown`, at random, or null. */
+function anotherOf(years, shown, random = Math.random) {
+  const others = years.filter((year) => year !== shown);
+  return others.length ? others[Math.floor(random() * others.length)] : null;
+}
+
+function modelSource(config, year) {
+  const period = config.periods.find((p) => Number(p.start.slice(0, 4)) <= year && year <= Number(p.end.slice(0, 4)));
+  return texts.provenance.season(year - (period?.shift ?? 0), period?.scenario ?? config.simulation.scenario);
+}
+
+/** The data of the chart of the periods, fetched once (web/static/geo/trajectoires.json). */
+let trajectoryData = null;
+function trajectories() {
+  trajectoryData ??= fetch("/static/geo/trajectoires.json").then((response) => {
+    if (!response.ok) throw new Error(String(response.status));
+    return response.json();
+  });
+  return trajectoryData;
+}
+
+/**
+ * The same season in the other levels (19/12/2026): one button per level, the
+ * one shown marked. A click draws a season of the same kind in that level (the
+ * record or the extreme day being the level's own), or any season of it when
+ * the page has no kind.
+ */
+/**
+ * The same season in another climate: a season of `target` drawn as `kind`
+ * (its extreme day with it), or any season of it when there is no kind; the
+ * button stays off when there is none.
+ */
+async function drawInLevel(config, target, kind, button) {
+  const season = document.body.dataset.season;
+  button.disabled = true;
+  try {
+    const answer = await seasonKinds(asked);
+    const ranked = answer.epochs.find((e) => e.id === target.id);
+    const year = kind ? draw(ranked, kind) : anotherOf(ranked?.years ?? target.years, null);
+    const range = year === null ? null : rangeOf(season, year, asked.latitude);
+    if (!range || refuse(range, config)) throw new Error("no season");
+    const next = new URLSearchParams(query);
+    next.set("debut", range.start);
+    next.set("fin", range.end);
+    next.set("epoque", target.id);
+    if (kind) next.set("type", kind);
+    else next.delete("type");
+    const day = kind ? dayOf(ranked, kind) : null;
+    if (day) next.set("jour", day);
+    else next.delete("jour");
+    window.location.assign(`/resultats?${publicQuery(next)}`);
+  } catch {
+    button.disabled = true;
+  }
+}
+
+function offerLevels(config, epoch, kind) {
+  const holder = document.getElementById("summary-levels");
+  const season = document.body.dataset.season;
+  const words = texts.summary;
+  const levels = config.epochs.filter(isLevel);
+  if (!holder || levels.length < 2) return;
+  const go = (button, target) => drawInLevel(config, target, kind, button);
+  const label = kindLabels(season)[kind];
+  holder.replaceChildren(
+    el("span", { className: "summary-levels-label", text: words.levelOther(words.seasons[season][0], DRAWN.includes(kind) ? label : "") }),
+    ...levels.map((level) => {
+      const name = words.levelShort[level.id] ?? level.id;
+      if (level.id === epoch.id) {
+        return el("span", { className: "level-pill level-pill-current", text: name, attrs: { "aria-current": "true" } });
+      }
+      const button = el("button", { className: "level-pill", text: name, attrs: { type: "button" } });
+      button.addEventListener("click", () => go(button, level));
+      return button;
+    }),
+  );
+  holder.hidden = false;
+}
+
+function levelOf(config) {
+  const epoch = config.epochs.find((e) => e.id === query.get("epoque"));
+  if (!isLevel(epoch)) return null;
+  // The year a season opens in is the year of its first day, winter included.
+  return epoch.years.includes(Number(asked.start.slice(0, 4))) ? epoch.id : null;
+}
+
+/**
+ * The second menu of the title (20/12/2026): the same season in another year
+ * of the past, or in another climate of the future, as on the home form. Null
+ * unless a whole season is shown.
+ */
+let otherWhen = null;
+
+function offerWhen(config) {
+  const shown = document.body.dataset.season;
+  if (!shown || !wholeSeason(asked.start, asked.end)) return;
+  const year = seasonYear(shown, asked.start, asked.end);
+  const kind = kindsOf(shown).includes(query.get("type")) && DRAWN.includes(query.get("type")) ? query.get("type") : null;
+  const past = [];
+  for (const period of config.periods.filter((p) => p.origin === "observed")) {
+    for (let y = Number(period.start.slice(0, 4)); y <= Number(period.end.slice(0, 4)); y += 1) {
+      const link = seasonLink(config, shown, y);
+      if (link) past.push({ year: y, href: link.href, current: !shownLevel && y === year });
+    }
+  }
+  const future = config.epochs.filter(isLevel).map((level) => ({
+    level, label: texts.form.epochs[level.id] ?? level.id, current: level.id === shownLevel,
+  }));
+  otherWhen = { past, future, kind, tab: shownLevel ? "future" : "past", config };
+}
+
 function offerSeasons(config) {
   const shown = document.body.dataset.season;
   if (!season || !wholeSeason(asked.start, asked.end)) return;
@@ -212,8 +363,8 @@ function offerSeasons(config) {
     const next = new URLSearchParams(query);
     next.set("debut", range.start);
     next.set("fin", range.end);
-    for (const key of ["type", "epoque", "jour"]) next.delete(key);
-    item.href = `/resultats?${next}`;
+    for (const key of shownLevel ? ["type", "jour"] : ["type", "epoque", "jour"]) next.delete(key);
+    item.href = `/resultats?${publicQuery(next)}`;
     return item;
   });
 }
@@ -223,7 +374,8 @@ function offerSeasons(config) {
  * seasons when there is one: "[Hiver ▾] 2089-2090 à Paris".
  */
 function fillSummaryTitle(shown) {
-  const text = summaryHeading(shown, asked.start, asked.end, asked.place);
+  whenPicks = [];
+  const text = summaryHeading(shown, asked.start, asked.end, asked.place, shownLevel);
   const word = texts.season[shown] ?? "";
   if (!otherSeasons || !text.startsWith(word)) {
     summaryTitle.textContent = text;
@@ -259,10 +411,75 @@ function fillSummaryTitle(shown) {
   };
   button.addEventListener("click", () => toggle(menu.hidden));
   const wrap = el("span", { className: "season-pick" }, [button, menu]);
-  summaryTitle.replaceChildren(wrap, document.createTextNode(text.slice(word.length)));
   closeSeasonMenu = () => toggle(false);
   seasonPick = wrap;
+  // The year, or the climate of a season of a level, a switch of its own.
+  const rest = text.slice(word.length);
+  const when = shownLevel ? texts.summary.levelNames[shownLevel] : rest.trim().split(" ")[0];
+  const at = otherWhen && when ? rest.indexOf(when) : -1;
+  if (at < 0) {
+    summaryTitle.replaceChildren(wrap, document.createTextNode(rest));
+    return;
+  }
+  summaryTitle.replaceChildren(
+    wrap,
+    document.createTextNode(rest.slice(0, at)),
+    whenSwitch(when),
+    document.createTextNode(rest.slice(at + when.length)),
+  );
 }
+
+/** "[1986-1987 ▾]": a menu in two steps, the past by year, the future by climate. */
+function whenSwitch(when) {
+  const words = texts.results;
+  const list = el("div", { className: "when-list" });
+  const tabs = ["past", "future"].map((name) => {
+    const tab = el("button", {
+      className: "when-tab", text: name === "past" ? words.whenPast : words.whenFuture,
+      attrs: { type: "button", "aria-pressed": String(otherWhen.tab === name) },
+    });
+    tab.addEventListener("click", () => fill(name));
+    return tab;
+  });
+  function fill(name) {
+    otherWhen.tab = name;
+    tabs.forEach((tab, k) => tab.setAttribute("aria-pressed", String(["past", "future"][k] === name)));
+    list.className = name === "past" ? "when-list when-years" : "when-list";
+    list.replaceChildren(...(name === "past"
+      ? otherWhen.past.map((item) => item.current
+        ? el("span", { className: "season-item when-year", text: String(item.year), attrs: { "aria-current": "page" } })
+        : el("a", { className: "season-item when-year", text: String(item.year), attrs: { href: item.href } }))
+      : otherWhen.future.map((item) => {
+        if (item.current) return el("span", { className: "season-item", text: item.label, attrs: { "aria-current": "page" } });
+        const button = el("button", { className: "season-item", text: item.label, attrs: { type: "button" } });
+        button.addEventListener("click", () => drawInLevel(otherWhen.config, item.level, otherWhen.kind, button));
+        return button;
+      })));
+  }
+  fill(otherWhen.tab);
+  const menu = el("div", { className: "season-menu when-menu", attrs: { id: "when-menu", "aria-label": words.whenSwitch } }, [
+    el("div", { className: "when-tabs" }, tabs), list,
+  ]);
+  menu.hidden = true;
+  const button = el(
+    "button",
+    { className: "season-switch", attrs: { type: "button", "aria-expanded": "false", "aria-controls": "when-menu", title: words.whenSwitch } },
+    [el("span", { text: when }), el("span", { className: "season-caret", text: "▾", attrs: { "aria-hidden": "true" } })],
+  );
+  const toggle = (open) => {
+    menu.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+    // The grid scrolled to the year shown, within the menu only.
+    const current = open && list.querySelector("[aria-current]");
+    if (current) list.scrollTop = current.offsetTop - list.offsetTop - list.clientHeight / 2;
+  };
+  button.addEventListener("click", () => toggle(menu.hidden));
+  const wrap = el("span", { className: "season-pick" }, [button, menu]);
+  whenPicks.push({ wrap, close: () => toggle(false), button, menu });
+  return wrap;
+}
+// The open menus of the year, closed by a click outside or Escape (redrawn with the title).
+let whenPicks = [];
 
 // One listener each for the page, whatever the number of times the title is
 // drawn: a click outside the menu or Escape closes it.
@@ -270,8 +487,15 @@ let closeSeasonMenu = () => {};
 let seasonPick = null;
 document.addEventListener("click", (event) => {
   if (seasonPick && !seasonPick.contains(event.target)) closeSeasonMenu();
+  for (const pick of whenPicks) if (!pick.wrap.contains(event.target)) pick.close();
 });
 document.addEventListener("keydown", (event) => {
+  for (const pick of whenPicks) {
+    if (event.key === "Escape" && !pick.menu.hidden) {
+      pick.close();
+      pick.button.focus();
+    }
+  }
   if (event.key !== "Escape" || !seasonPick || seasonPick.querySelector(".season-menu").hidden) return;
   closeSeasonMenu();
   seasonPick.querySelector("button").focus();
@@ -299,11 +523,33 @@ wireHints();
  * The ladder, and the reference periods of the normals, are read from it.
  */
 const settings = loadConfig().then(
-  (config) => config,
+  (config) => {
+    // A season of a warming level: no year anywhere (the bar, the dates, the
+    // calendar), the level instead.
+    shownLevel = levelOf(config);
+    if (shownLevel) {
+      present.hideYears();
+      range.textContent = texts.results.range(present.fullDate(asked.start), present.fullDate(asked.end));
+      navSeason.year = null;
+      navSeason.label = season ? summaryHeading(season, asked.start, asked.end, "", shownLevel) : null;
+      fillNav(navSeason);
+    }
+    return config;
+  },
   () => null,
 );
 
-const query = new URLSearchParams(window.location.search);
+// The address writes the year of the simulation and its scenario
+// (`debut=2079-06-21&scenario=ssp585`); the page reads the dates the API serves
+// (links.js, 20/12/2026). An address of before, at shifted dates, is rewritten.
+const written = new URLSearchParams(window.location.search);
+const query = servedQuery(written);
+{
+  const shown = publicQuery(query);
+  if (["debut", "fin", "jour", "scenario"].some((key) => shown.get(key) !== written.get(key))) {
+    history.replaceState(null, "", `${window.location.pathname}?${shown}`);
+  }
+}
 const asked = {
   place: query.get("lieu") ?? "",
   latitude: Number(query.get("lat")),
@@ -534,15 +780,18 @@ async function show(series) {
     offerMap(document.body.dataset.season);
     // Before the summary: its title carries the menu of the seasons.
     offerSeasons(config);
+    offerWhen(config);
     showSummary().finally(() => goToDay(query.get("jour")));
     showKind(config);
     showClimate();
-    showYears();
+    // The chart of the periods took the place of the matrix of the years (18/12/2026).
+    showPeriods(config);
     watchSuggestions(config);
   }
 
   if (!config) goToDay(query.get("jour"));
 
+  provenanceObserved.hidden = !(series.has_simulated && series.days.some((d) => d.origin === "observed"));
   const pairs = sources(series.grid);
   if (pairs.length === 0) {
     provenanceGrid.replaceWith(el("p", { text: texts.provenance.noGrid }));
@@ -561,6 +810,9 @@ async function show(series) {
       text: texts.provenance.altitude(series.place_elevation, series.cell_elevation),
     }));
   }
+  // A season of a level: the year of the run it comes from, said here only (19/12/2026).
+  const levelYear = shownLevel && config ? seasonYear(document.body.dataset.season, asked.start, asked.end) : null;
+  if (levelYear !== null) provenance.append(el("p", { text: modelSource(config, levelYear) }));
   provenance.hidden = false;
 }
 
@@ -618,7 +870,7 @@ const dayToMap = {
   },
   go(card) {
     const day = card.dataset.date;
-    window.location.assign(mapHref({ ...asked, ...seasonOfDay(day), day }));
+    window.location.assign(mapHref({ ...asked, ...seasonOfDay(day), day, epoch: shownLevel }));
   },
 };
 settings.then((config) => {
@@ -833,7 +1085,7 @@ function offerShare(series, config) {
     const whole = wholeSeason(asked.start, asked.end);
     const answer = summaries.get(referenceFirst);
     const title = whole
-      ? summaryHeading(shownSeason, asked.start, asked.end, asked.place)
+      ? summaryHeading(shownSeason, asked.start, asked.end, asked.place, shownLevel)
       : `${asked.place}, ${range.textContent}`;
     return shareCard({
       title,
@@ -858,11 +1110,15 @@ function offerShare(series, config) {
 async function offerMap(shownSeason) {
   const config = await settings;
   const year = shownSeason ? seasonYear(shownSeason, asked.start, asked.end) : null;
-  if (!config || year === null || !insideMap(config.map_box, asked.latitude, asked.longitude)) {
+  // A season of SSP5-8.5, served 400 years later (store.py, SHIFT), has a map
+  // only when the server holds its map store (config.map_shifted).
+  const shifted = !config?.map_shifted &&
+    config?.periods.some((p) => p.shift && asked.start >= p.start && asked.end <= p.end);
+  if (!config || year === null || shifted || !insideMap(config.map_box, asked.latitude, asked.longitude)) {
     summaryMap.hidden = true;
     return;
   }
-  summaryMap.href = mapHref({ ...asked, season: shownSeason, year });
+  summaryMap.href = mapHref({ ...asked, season: shownSeason, year, epoch: shownLevel });
   summaryMap.hidden = false;
   fillNav({ ...navSeason, mapHref: summaryMap.href });
 }
@@ -874,11 +1130,26 @@ const METRES = new Intl.NumberFormat("fr-FR");
  * first (the diagram, or the snow of the summary). A failure is not kept. */
 function climateFor(reference) {
   if (!climates.has(reference)) {
-    const pending = climateOf(asked, reference);
+    const pending = Promise.all([climateOf(asked, reference), settings]).then(([answer, config]) =>
+      unshifted(answer, config));
     climates.set(reference, pending);
     pending.catch(() => climates.delete(reference));
   }
   return climates.get(reference);
+}
+/**
+ * The window of a season of SSP5-8.5 in the years of the model: the store
+ * serves it 400 years later (store.py, SHIFT), the page names 2079-2093, not
+ * 2479-2493. `shifted` marks it.
+ */
+function unshifted(answer, config) {
+  const { start_year: first, end_year: last } = answer.window;
+  const period = config?.periods.find(
+    (p) => p.shift && first >= Number(p.start.slice(0, 4)) && last <= Number(p.end.slice(0, 4)),
+  );
+  if (!period) return answer;
+  const window = { ...answer.window, start_year: first - period.shift, end_year: last - period.shift };
+  return { ...answer, window, shifted: true };
 }
 let climateTurn = 0;
 
@@ -896,6 +1167,8 @@ async function showClimate() {
     climateStatus.textContent = texts.climate.loading;
     const answer = await climateFor(reference);
     if (turn !== climateTurn) return;
+    // A season of a level: the window named by the level, not by its years (19/12/2026).
+    if (shownLevel) answer.window = { ...answer.window, label: texts.climate.levelWindow[shownLevel] };
     const years = yearsOf(answer.window);
     const referenceYears = yearsOf(answer.reference);
     climatePanel.replaceChildren(diagram(answer));
@@ -939,6 +1212,68 @@ function sentence(years, { temperature, precipitation, dry }) {
     String(Math.round(precipitation)),
     dry.map((month) => texts.climate.monthNames[month - 1]),
   );
+}
+
+/**
+ * The chart of the periods: the same season and place, in a year of the past
+ * or in a climate of the future. The period shown is marked on it: its year
+ * up to 2025, its band for a season of a level.
+ */
+async function showPeriods(config) {
+  const section = document.getElementById("period");
+  const holder = document.getElementById("trajectory");
+  const caption = document.getElementById("trajectory-caption");
+  const shown = document.body.dataset.season;
+  const whole = Boolean(shown) && wholeSeason(asked.start, asked.end);
+  const first = Number(asked.start.slice(0, 4));
+  const year = whole ? seasonYear(shown, asked.start, asked.end) ?? first : first;
+
+  // The same dates in another year: the whole season by its rule (a winter runs
+  // into the next year), dates written by hand moved by whole years.
+  const yearLink = (target) => {
+    if (whole) return seasonLink(config, shown, target)?.href ?? null;
+    const move = (date) => `${Number(date.slice(0, 4)) + target - year}${date.slice(4)}`;
+    return url({ start: move(asked.start), end: move(asked.end) });
+  };
+  // A year of the level at random, other than the one shown, whose season is served.
+  const levelLink = (id) => {
+    const epoch = config.epochs.find((e) => e.id === id);
+    if (!epoch?.years?.length) return null;
+    const years = epoch.years.filter((y) => y !== year).sort(() => Math.random() - 0.5);
+    for (const target of years) {
+      const link = seasonLink(config, shown || "summer", target);
+      if (!link) continue;
+      const next = new URL(link.href, window.location.origin);
+      next.searchParams.set("epoque", id);
+      return `${next.pathname}${next.search}`;
+    }
+    return null;
+  };
+  const go = (href) => {
+    if (href) window.location.assign(href);
+  };
+
+  try {
+    const data = structuredClone(await trajectories());
+    // Only the climates the site serves: the test store has no SSP5-8.5.
+    data.bands = data.bands.filter((band) => config.epochs.some((e) => e.id === band.id));
+    // No year of the simulation on the curves (19/12/2026): placed by its level
+    // on each scenario, one season had four dates. The future is a band.
+    delete data.future;
+    section.hidden = false;
+    document.getElementById("period-title").textContent = texts.periodChart.title(asked.place);
+    const choose = drawTrajectory(holder, caption, data, {
+      onYear: (target) => go(yearLink(target)),
+      onBand: (id) => go(levelLink(id)),
+      light: true,
+    });
+    if (shownLevel) choose("band", shownLevel);
+    else if (data.observed.years.includes(year)) choose("year", year);
+    const two = data.world?.find((w) => w.world === 2);
+    document.getElementById("trajectory-gap").textContent = two ? texts.periodChart.gap(two.europe) : "";
+  } catch {
+    section.hidden = true;
+  }
 }
 
 /** The matrices of years, one fetch per reference period at most. */
@@ -1123,7 +1458,7 @@ function seasonLink(config, name, year, { kind = null, epoch = null, day = null 
     next.set("epoque", epoch);
   }
   if (day) next.set("jour", day);
-  return { href: `/resultats?${next}`, range };
+  return { href: `/resultats?${publicQuery(next)}`, range };
 }
 
 /** The cards: `{ kicker, title, line, href }`, in the order they are shown. */
@@ -1204,7 +1539,7 @@ async function suggestions(config) {
       line: value === null || value === undefined
         ? ""
         : w.meanMaximum(degrees(value)) + (mine === null || mine === undefined ? "" : w.againstPlace(degrees(mine), asked.place)),
-      href: `/resultats?${address}`,
+      href: `/resultats?${publicQuery(address)}`,
     });
   }
   return cards;
@@ -1239,7 +1574,7 @@ function url({ start, end }) {
     fin: end,
   });
   if (asked.elevation !== null) query.set("alt", String(asked.elevation));
-  return `${window.location.pathname}?${query}`;
+  return `${window.location.pathname}?${publicQuery(query)}`;
 }
 
 /**

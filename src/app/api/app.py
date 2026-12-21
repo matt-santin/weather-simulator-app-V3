@@ -30,7 +30,7 @@ from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.encoders import jsonable_encoder
@@ -46,7 +46,7 @@ from src.app.api import climate, errors, geocode, kinds, normals, pipeline, plac
 from src.app.api.contract import Climate, Kinds, Normals, Place, Series, Summary, Years
 from src.app.domain import thresholds
 from src.app.maps import MapStore
-from src.app.store import PERIODS, STORE, Simulation, Store
+from src.app.store import PERIODS, STORE, Simulation, Store, simulated
 
 WEB = Path(__file__).resolve().parents[3] / "web"
 
@@ -101,13 +101,19 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 # server), then asked again with its mark, and a mark that still holds is
 # answered 304 before anything is read. The maps, the heaviest, keep their day.
 API_CACHE = "public, max-age=3600"
+# The config is asked again on every page (a 304 while it holds): it describes
+# what the pages may ask for, and a page of new code reading an old config kept
+# an hour asks for epochs the server no longer has (12/12/2026).
+CONFIG_CACHE = "no-cache"
 
 
 @lru_cache(maxsize=1)
 def _code_mark() -> str:
-    """The server's own files, hashed: new code is a new answer, same store or not."""
+    """The server's own files, hashed: new code is a new answer, same store or not.
+    The tables the code reads (the warming levels, niveaux.csv) count as code."""
     digest = hashlib.sha1()
-    for path in sorted(Path(__file__).resolve().parents[1].rglob("*.py")):
+    root = Path(__file__).resolve().parents[1]
+    for path in sorted([*root.rglob("*.py"), *root.rglob("*.csv")]):
         digest.update(path.read_bytes())
     return digest.hexdigest()
 
@@ -132,12 +138,13 @@ async def cache_api(request: Request, call_next):
     if request.method != "GET" or not path.startswith("/api/") or path == "/api/health":
         return await call_next(request)
     mark = api_mark()
+    policy = CONFIG_CACHE if path == "/api/config" else API_CACHE
     if mark in request.headers.get("if-none-match", ""):
-        return Response(status_code=304, headers={"ETag": mark, "Cache-Control": API_CACHE})
+        return Response(status_code=304, headers={"ETag": mark, "Cache-Control": policy})
     response = await call_next(request)
     if response.status_code == 200:
         response.headers["ETag"] = mark
-        response.headers.setdefault("Cache-Control", API_CACHE)
+        response.headers.setdefault("Cache-Control", policy)
     return response
 
 
@@ -145,6 +152,8 @@ class Coverage(BaseModel):
     start: str
     end: str
     origin: str
+    scenario: str | None = None  # of a simulated period: "SSP3-7.0", "SSP5-8.5"
+    shift: int = 0  # years between its dates and those of the simulation
 
 
 class Reference(BaseModel):
@@ -156,6 +165,9 @@ class EpochInfo(BaseModel):
     id: str
     first: int
     last: int
+    years: list[int]
+    world: float | None = None  # global warming of a level, degrees above 1850-1900
+    tracc: int | None = None  # the year the TRACC reaches the level
 
 
 class SimulationInfo(BaseModel):
@@ -189,6 +201,8 @@ class Config(BaseModel):
     # The frame of the map page (maps.BOX), or None without a map store: the
     # results page links to the map only where it shows the place.
     map_box: dict[str, float] | None
+    # The periods served 400 years later (SSP5-8.5) have maps too.
+    map_shifted: bool = False
 
 
 @lru_cache(maxsize=1)
@@ -224,12 +238,14 @@ def config(store: StoreDep, map_store: MapStoreDep) -> Config:
     sim = store.simulation
     return Config(
         coverage_start=PERIODS[0].start.isoformat(),
-        coverage_end=PERIODS[-1].end.isoformat(),
+        coverage_end=max(p.end for p in PERIODS if not p.shift).isoformat(),
         periods=[
             Coverage(
                 start=p.start.isoformat(),
                 end=p.end.isoformat(),
-                origin="simulated" if p.source == "cordex" else "observed",
+                origin="simulated" if simulated(p.source) else "observed",
+                scenario=store.scenarios.get(p.source),
+                shift=p.shift,
             )
             for p in PERIODS
         ],
@@ -239,9 +255,11 @@ def config(store: StoreDep, map_store: MapStoreDep) -> Config:
         temperature_band_edges=list(thresholds.TEMPERATURE_BAND_EDGES),
         temperature_min_band_edges=list(thresholds.TEMPERATURE_MIN_BAND_EDGES),
         temperature_band_step=thresholds.TEMPERATURE_BAND_STEP_C,
-        epochs=[EpochInfo(id=e.id, first=e.first, last=e.last) for e in kinds.EPOCHS],
+        epochs=[EpochInfo(id=e.id, first=e.first, last=e.last, years=list(e.years), world=e.world, tracc=e.tracc)
+                for e in kinds.EPOCHS],
         epochs_default=kinds.DEFAULT,
         map_box=dict(maps.BOX) if map_store is not None else None,
+        map_shifted=bool(map_store and map_store.shifts),
         simulation=SimulationInfo(
             model=sim.model,
             source=sim.source,
@@ -524,6 +542,8 @@ def map_isobars(
     except ValidationError as error:
         raise RequestValidationError(error.errors()) from error
     source = dates.period.source
+    if not store.serves(source):
+        raise errors.MapsUnavailable()
     values, grid = store.pressure(source, dates.start, dates.end)
     return Response(
         content=values.tobytes(),
@@ -536,7 +556,7 @@ def map_isobars(
             "X-West": str(grid["west"]),
             "X-Step": str(grid["step"]),
             "X-Start": dates.start.isoformat(),
-            "X-Origin": "simulated" if source == "cordex" else "observed",
+            "X-Origin": "simulated" if simulated(source) else "observed",
             "Cache-Control": "public, max-age=86400",
         },
     )
@@ -561,6 +581,8 @@ def map_days(
     except ValidationError as error:
         raise RequestValidationError(error.errors()) from error
     source = dates.period.source
+    if not store.serves(source):
+        raise errors.MapsUnavailable()
     values = store.read(source, name, dates.start, dates.end)
     return Response(
         content=values.tobytes(),
@@ -569,7 +591,7 @@ def map_days(
             "X-Days": str(values.shape[0]),
             "X-Cells": str(values.shape[1]),
             "X-Start": dates.start.isoformat(),
-            "X-Origin": "simulated" if source == "cordex" else "observed",
+            "X-Origin": "simulated" if simulated(source) else "observed",
             "Cache-Control": "public, max-age=86400",
         },
     )
@@ -580,6 +602,24 @@ def map_days(
 # Ask before reusing: the copy is kept, and a file that has not moved comes back
 # as a 304. Without it the browser may reuse an edited module without asking.
 REVALIDATE = {"cache-control": "no-cache"}
+
+# The pages the documentation can send back to (20/12/2026): its own way back,
+# written by the server since the page carries no script.
+BACK_PAGES = ("/", "/resultats", "/cartes", "/climats", "/mentions-legales")
+BACK_HIDDEN = 'id="doc-previous" class="site-nav-tab" href="/" hidden'
+
+
+def back_link(page: str, request: Request) -> str:
+    """Show "Page précédente" when the visitor came from a page of this site.
+
+    The referrer is read, never trusted: same host only, one of the site's pages
+    only, escaped; anything else leaves the link hidden and the home link alone.
+    """
+    referer = urlsplit(request.headers.get("referer", ""))
+    if referer.netloc != request.url.netloc or referer.path not in BACK_PAGES:
+        return page
+    href = referer.path + (f"?{referer.query}" if referer.query else "")
+    return page.replace(BACK_HIDDEN, f'id="doc-previous" class="site-nav-tab" href="{html.escape(href)}"')
 
 
 class RevalidatedStatic(StaticFiles):
@@ -670,10 +710,15 @@ def mount_web(target: FastAPI, directory: Path = WEB) -> bool:
         debut: str | None = None,
         fin: str | None = None,
         alt: str | None = None,
+        scenario: str | None = None,
+        epoque: str | None = None,
     ) -> HTMLResponse:
         """The page, its head filled for the search of the address. Whatever
-        the address holds, the page is served: refusing is the API's work."""
-        title, description = share.words(store, lieu, lat, lon, debut, fin, alt)
+        the address holds, the page is served: refusing is the API's work. The
+        address writes the year of the simulation and its scenario: the dates
+        are read where the store serves them (share.served)."""
+        debut, fin = share.served(debut, scenario), share.served(fin, scenario)
+        title, description = share.words(store, lieu, lat, lon, debut, fin, alt, share.level_name(epoque))
         image = SHARE_IMAGE
         found = share.searched(store, lat, lon, debut, fin, alt)
         if found is not None:
@@ -699,7 +744,7 @@ def mount_web(target: FastAPI, directory: Path = WEB) -> bool:
 
     @target.get("/documentation", include_in_schema=False)
     def documentation(request: Request, store: StoreDep) -> HTMLResponse:
-        page = fill_simulation(read("documentation.html"), store.simulation)
+        page = back_link(fill_simulation(read("documentation.html"), store.simulation), request)
         page = with_head(page, request, f"Comment ça fonctionne · {share.SITE}",
                          "D'où viennent les données, comment la simulation est corrigée, "
                          "ce que les chiffres veulent dire et ce qu'ils ne disent pas.")

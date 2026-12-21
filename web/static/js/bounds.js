@@ -30,7 +30,10 @@ import { texts } from "./i18n.js";
 export function refuse({ start, end }, config) {
   if (!start || !end) return texts.form.datesRequired;
   if (start > end) return texts.form.rangeInverted;
-  if (start < config.coverage_start || end > config.coverage_end) {
+  // A season of SSP5-8.5 is served 400 years later (store.py, SHIFT): drawn by
+  // a level, never typed, and outside the coverage of real years.
+  const shifted = config.periods.some((p) => p.shift && start >= p.start && end <= p.end);
+  if (!shifted && (start < config.coverage_start || end > config.coverage_end)) {
     return texts.form.rangeOutsideCoverage(
       config.coverage_start.slice(0, 4),
       config.coverage_end.slice(0, 4),
@@ -46,7 +49,9 @@ export function refuse({ start, end }, config) {
 
 /** The served periods as the visitor reads them: "1970 à 2025, 2027 à 2100". */
 export function periodsText(config) {
+  // A shifted period (SSP5-8.5, store.py SHIFT) is no span of real years.
   return config.periods
+    .filter((p) => !p.shift)
     .map((p) => texts.form.period(p.start.slice(0, 4), p.end.slice(0, 4)))
     .join(", ");
 }

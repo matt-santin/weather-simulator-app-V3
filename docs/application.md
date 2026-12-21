@@ -142,6 +142,8 @@ Limite visible : une marche entre 2025 et 2027, le modèle corrigé étant plus 
 
 ## 8. Cartes
 
+Choix du climat et de l'année : section 28 (curseur des niveaux, années groupées par scénario, 20/12/2026).
+
 Page `/cartes`, reliée depuis l'accueil (en haut à droite : contour de l'Europe, « Cartes météos »). Une grandeur, une saison (printemps, été, automne, hiver, bornes du formulaire) et une année, dans l'adresse (`?grandeur=tasmax&saison=summer&annee=2100`, Tx de l'été 2100 par défaut), sur l'Europe. Grandeurs : températures maximales et minimales, précipitations, nébulosité, eau du sol (section 17) ; la page ne propose que celles que le stockage contient (`variables` de `/api/map/cells`).
 
 | Grandeur | Bandes | Panneau | Frise |
@@ -192,6 +194,8 @@ Après la reconstruction sur E-OBS, contre le serveur local :
 `python -m pytest` (248 tests au 15/11/2026) : tests Python (API sur un petit stockage construit à la volée par `tests/conftest.py`, règles d'affichage, pages), suite JavaScript (`node --test`, si `node` est installé) et, depuis le 13/11/2026, calculs de la correction (`tests/test_correction.py`, `docs/correction.md` section 12).
 
 ## 11. Formulaire : une année ou un type de saison
+
+Les époques de 30 ans décrites ici sont remplacées par les niveaux de réchauffement (section 28, 17-20/12/2026) ; le reste de la section vaut toujours (types, records, jours extrêmes, critère de classement).
 
 Depuis le 04/11/2026, l'accueil propose, sous l'étiquette « Période », deux modes après le lieu : « Choisir une année » (une saison et une année ; « Saison entière » jusqu'au 05/11/2026) et « Choisir un type de saison », qui remplace la plage de dates. Les deux écrivent `debut` et `fin`, champs cachés : l'adresse de la page de résultats ne change pas, et une adresse écrite à la main avec d'autres dates fonctionne toujours.
 
@@ -504,3 +508,49 @@ La recherche du formulaire d'accueil ne passe plus par le géocodeur d'Open-Mete
 Recherche par début de nom, sans accents ni casse, « st » lu « saint » (`src/app/domain/names.py`) : nom local, orthographe ASCII, nom français quand GeoNames en a un, et tous les noms des autres langues au-dessus de 15 000 habitants (München pour Munich). Nom entier d'abord, puis un score : logarithme décimal de la population, plus un bonus pour les pays de la langue du site (27/11/2026) : France +2 (comme cent fois plus d'habitants), Belgique, Suisse, Luxembourg et Monaco +1,5 ; bonus seulement si le nom tapé est le début du nom affiché, pas d'un nom étranger (Mons s'appelle aussi Bergen en néerlandais : « Bergen » donne la Norvège d'abord). Valence (Drôme) passe devant Valence (Espagne), Rome reste devant un hameau français du même nom. Classé en Python, sur les 60 meilleurs lieux du monde et des pays francophones réunis (SQLite n'a pas toujours de logarithme). Région en français quand GeoNames l'a (« voïvodie de Grande-Pologne »), pays nommé par le navigateur (`Intl.DisplayNames`). Altitude : `dem` de GeoNames (modèle de terrain), comme celle d'Open-Meteo. Chaque lieu dit s'il est couvert par les données (`covered`) : un appel au lieu de deux. SQLite en lecture seule, une connexion par fil, moins de 2 ms par recherche.
 
 Comparé à Open-Meteo sur 20 recherches (Szetlew, Chamrousse, Munich, München, Londres, Pontarlier, « pontar », Zermatt, Bergen, Kraków, Séville, Valence, Le Bourg-d'Oisans, Hallstatt…) : mêmes lieux en tête, mêmes altitudes ; « st jean de luz » trouvé ici, pas chez Open-Meteo. Perdu : la tolérance aux fautes de frappe au milieu d'un nom. Gagné : plus de nom tapé ni d'adresse IP envoyés à un tiers (mentions légales mises à jour), plus de dépendance à un service gratuit. `geocode.sqlite` est envoyé avec les données (`deploy/envoyer.sh`). Code : `src/store/geocode.py`, `src/app/api/geocode.py`, `geocode` dans `web/static/js/fetch.js` ; tests `tests/test_geocode.py`, `tests/js/fetch.test.js`.
+
+## 28. Niveaux de réchauffement (17-20/12/2026)
+
+Le futur n'est plus servi par époque de 30 ans (section 11) mais par niveau de réchauffement mondial : une saison du futur est une saison d'une année de la simulation dont l'Europe a le climat de ce niveau, quelle que soit sa date.
+
+### Les niveaux
+
+| Niveau (`epoque`) | Monde, par rapport à 1850-1900 | Cible européenne, par rapport à 1976-2005 | Années SSP3-7.0 | Années SSP5-8.5 |
+|---|---|---|---|---|
+| `actuel` | proche de +1,5 °C | +1,58 (E-OBS 2016-2025) | 2027-2042 | 2031-2051 |
+| `p2` | +2 °C | +2,11 | 2043-2058 | 2052-2059 |
+| `p25` | +2,5 °C | +2,75 | 2059-2078 | 2060-2072 |
+| `p3` | +3 °C | +3,34 | 2079-2090 | 2073-2081 |
+| `p35` | +3,5 °C | +3,95 | 2091-2100 | 2082-2088 |
+| `p4` | +4 °C | +4,70 | aucune | 2089-2100 |
+
+- Cible : réchauffement de l'Europe (régions AR6 NEU, WCE, EEU, MED, pondérées par les mailles E-OBS) quand le monde atteint le niveau, médiane des modèles CMIP6 de l'Atlas du GIEC AR6 (Iturbide et al. 2020, doi:10.5194/essd-12-2959-2020, https://github.com/IPCC-WG1/Atlas), ramenée à 1976-2005 par le décalage de MPI-ESM1-2-HR (+0,65 K). L'Europe se réchauffe plus vite que le monde : +2,76 °C par rapport à 1850-1900 pour un monde à +2 °C.
+- Niveau d'une année : réchauffement européen annuel de MPI-ESM1-2-HR / ICON-CLM brut, lissé par régression linéaire locale sur 21 ans. Une année appartient au niveau dont la cible est la plus proche, à 0,35 K au plus ; sa propre température n'intervient pas (la variabilité d'une année à l'autre est conservée). Aucune année n'est dans deux niveaux ; 4 années de 2027 à 2100 n'ont pas de niveau. Chaque niveau est un bloc d'années continu dans chaque scénario.
+- Le modèle n'atteint pas +4 °C sous SSP3-7.0 avant 2100, ni plus de +4 °C sous SSP5-8.5 (niveau lissé de l'Europe en 2100 : +5,53 °C par rapport à 1850-1900, sous la fourchette 17-83 % des modèles CMIP6).
+- Fichiers : `figures/niveaux/groupes.py` écrit `src/app/niveaux.csv` (lu par `src/app/levels.py`, puis `src/app/api/kinds.py`) et `data/niveaux/groupes.csv` ; `figures/niveaux/accueil_graphe.py` écrit `web/static/geo/trajectoires.json` (courbes, bandes, dates) ; figures de contrôle `figures/niveaux/paquets.png` (moyenne et écart type de chaque niveau) et `blocs.png` (années servies par niveau, par scénario, avec le niveau lissé et la tolérance de chaque cran : la figure qui montre comment les années sont choisies ; gardée hors de la page publique, son axe étant l'année de la simulation).
+- Page de documentation (20/12/2026) : section « Le futur par niveau de réchauffement » et deux figures, versions publiques écrites par les mêmes scripts (`web/static/img/doc_paquets.webp` par `paquets.py`, `doc_trajectoires.webp` par `trajectoires.py`) : scénarios nommés par leurs émissions, sans nom de modèle, sans chiffres ni note de méthode. À refaire si les niveaux changent.
+
+### Dates annoncées
+
+- Première année où la médiane des modèles CMIP6 atteint le niveau mondial (température mondiale terres et mers de chaque modèle, même régression sur 21 ans), sous SSP3-7.0 pour tous les niveaux, arrondie à la décennie : 2050, 2060, 2070, 2080, 2090 (années exactes 2046, 2059, 2072, 2081, 2092). Sous SSP5-8.5 seulement si SSP3-7.0 ne l'atteint pas (aucun cas). Les années de chaque scénario (SSP2-4.5, SSP3-7.0, SSP5-8.5) sont derrière le « ? » de l'accueil.
+- Accueil : « Avec des émissions élevées, le monde atteint ce niveau vers 2070. » Résultats, une seule phrase : « Un hiver doux tiré au hasard dans un monde à +3 °C, atteint aux alentours de 2070. » (`levelBrief`, `levelWhen` dans `web/static/js/i18n.js`).
+
+### Années de SSP5-8.5 et adresses
+
+- SSP5-8.5 a son propre stockage (`data/niveaux/point585.zarr`), servi 400 ans plus tard (`SHIFT`, `src/app/store.py`) : 2079 devient 2479 pour les pages et l'API. Le calendrier grégorien se répète tous les 400 ans (années bissextiles et jours de la semaine).
+- Ce décalage n'apparaît plus nulle part (20/12/2026). L'adresse porte l'année de la simulation et le scénario : `debut=2079-06-21&fin=2079-09-20&scenario=ssp585&epoque=p3` ; la carte : `annee=2079&scenario=ssp585`. Conversion : `servedQuery`, `publicQuery`, `publicYear`, `servedYear` dans `web/static/js/links.js` (constante `SHIFTS`, contrôlée contre `SHIFT` par `tests/test_api.py`) ; côté serveur, `share.served`. Une ancienne adresse en 24xx est réécrite à l'ouverture.
+- Métadonnées et image de partage d'une saison d'un niveau : « Été, monde à +3,5 °C, à Lyon » (`share.level_name`).
+- « D'où viennent ces journées » : le scénario et la période simulée de la saison servie (`pipeline.grid` selon la période), les années des dates de calibration conservées, l'année de la simulation (« Saison tirée de l'année 2082 de la simulation »). La phrase sur les journées passées ne s'affiche que pour une période qui mêle journées observées et simulées.
+
+### Pages
+
+- Accueil, « Météo future » : curseur à six crans (+1,5 actuel, +2, +2,5, +3, +3,5, +4), piste du vert au rouge foncé, nom du cran au-dessus, phrase de date et « ? » à droite ; « Saison » et « Un hiver plutôt… » dessous.
+- Résultats :
+  - titre à deux menus : « [Hiver ▾] [1986-1987 ▾] à Pontarlier » ; le second a deux onglets, « Passé » (grille des années 1970-2025) et « Futur » (les climats ; un clic tire une saison du même type dans ce climat) ;
+  - sous le résumé, boutons « Le même hiver doux dans un autre climat » (même tirage que l'onglet « Futur », `drawInLevel`) ;
+  - phrase de classement parmi les années observées seulement pour une saison parmi les trois plus chaudes ou les trois plus froides ; `/api/summary` renvoie `cooler` et `cooler_years` en plus de `warmer` et `warmer_years` ;
+  - graphe « Une autre période » : axe du réchauffement européen à gauche, colonne « Monde » à droite (niveau mondial de chaque bande), nom complet de la seule bande affichée, ligne « Monde à +3 °C : l'Europe y est entre +3,7 et +4,3 °C. », phrase sur l'écart Europe / monde ; les points des années simulées sont retirés.
+- Cartes : curseur « Climat » à sept crans (Passé, puis les niveaux), années groupées par scénario (« Émissions élevées (SSP3-7.0) », « Émissions très élevées (SSP5-8.5) »), première année du bloc à chaque changement de climat ; la lecture tourne en boucle.
+- Climats de Köppen-Geiger : le nom du cran tient sur une ligne, la mention (« Observé », « Climat actuel », « Simulé ») dessous ; en fin de lecture, retour au premier cran et arrêt. Correspondance des niveaux avec les crans de la page (`NOTCH_OF`, `web/static/js/climates.js`) : `p2` w20, `p25` w26, `p3` w30, `p35` w34, `p4` w40, au cran de cible européenne la plus proche.
+
+- Documentation (20/12/2026) : sommaire en tête ; barre sombre des autres pages en haut, « Météo 2100 » vers l'accueil et « ← Page précédente », écrit par le serveur (`back_link`, `src/app/api/app.py`) quand l'en-tête Referer désigne une page du site sur le même hôte (accueil, résultats, cartes, climats, mentions légales), adresse échappée ; sinon le lien reste caché. La page reste sans script.

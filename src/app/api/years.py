@@ -26,7 +26,7 @@ import numpy as np
 from src.app.api import normals
 from src.app.api.contract import YearSummary, Years, rounded
 from src.app.domain.records import Origin
-from src.app.store import PERIODS, Cell, Store
+from src.app.store import PERIODS, Cell, Store, simulated
 
 FIRST, LAST = 1970, 2100
 NAMES = ("tas", "pr")
@@ -113,7 +113,7 @@ def run(store: Store, cell: Cell, start: date, end: date, reference: int) -> Yea
             start=first,
             end=last,
             origin=None if source is None else
-            Origin.SIMULATED if source == "cordex" else Origin.OBSERVED,
+            Origin.SIMULATED if simulated(source) else Origin.OBSERVED,
             temperature_mean=rounded(temperature),
             temperature_anomaly=rounded(anomaly),
             temperature_sigmas=None if anomaly is None or sigma == 0 else round(anomaly / sigma, 2),

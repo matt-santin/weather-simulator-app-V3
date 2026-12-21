@@ -61,14 +61,15 @@ describe("count and heading", () => {
 });
 
 describe("where the season stands among the observed ones", () => {
-  const rank = (warmer, years = [], total = 56) => ({ first: 1970, last: 2025, total, warmer, warmer_years: years });
+  const rank = (warmer, years = [], total = 56, cooler = total - warmer, coolerYears = []) =>
+    ({ first: 1970, last: 2025, total, warmer, warmer_years: years, cooler, cooler_years: coolerYears });
 
   it("says so when no observed season was warmer, or none cooler", () => {
     assert.equal(standing(rank(0), "summer"), "Plus chaud que les 56 étés observés de 1970 à 2025.");
     assert.equal(standing(rank(56), "winter"), "Plus froid que les 56 hivers observés de 1970 à 2025.");
   });
 
-  it("names the warmer years when there are three at most", () => {
+  it("names the warmer years of a season among the three warmest", () => {
     assert.equal(standing(rank(1, [2022]), "summer"), "Un seul été observé de 1970 à 2025 a été plus chaud : 2022.");
     assert.equal(
       standing(rank(2, [2003, 2023]), "summer"),
@@ -85,16 +86,24 @@ describe("where the season stands among the observed ones", () => {
     );
   });
 
-  it("tells the warm side under half, the cool one from half", () => {
-    assert.equal(standing(rank(10), "winter"), "Plus doux que 46 des 56 hivers observés de 1970 à 2025.");
-    assert.equal(standing(rank(28), "autumn"), "Plus frais que 28 des 56 automnes observés de 1970 à 2025.");
-    assert.equal(standing(rank(30), "summer"), "Plus frais que 30 des 56 étés observés de 1970 à 2025.");
+  it("names the cooler years of a season among the three coolest", () => {
+    assert.equal(
+      standing(rank(54, [], 56, 2, [1985, 1987]), "winter"),
+      "Seuls 2 hivers observés de 1970 à 2025 ont été plus froids : 1985, 1987.",
+    );
+    assert.equal(standing(rank(55, [], 56, 1, [1980]), "summer"), "Un seul été observé de 1970 à 2025 a été plus frais : 1980.");
+  });
+
+  it("says nothing of a season in the middle, nor of the fourth", () => {
+    assert.equal(standing(rank(10), "winter"), "");
+    assert.equal(standing(rank(37, [], 54, 17), "winter", true), "");
+    assert.equal(standing(rank(3, [2003, 2019, 2022]), "summer"), "");
   });
 
   it("sets an observed season against the others", () => {
     assert.equal(
-      standing(rank(52, [], 54), "winter", true),
-      "Plus froid que 52 des 54 autres hivers observés de 1970 à 2025.",
+      standing(rank(54, [], 54, 0), "winter", true),
+      "Plus froid que les 54 autres hivers observés de 1970 à 2025.",
     );
   });
 

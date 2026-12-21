@@ -30,10 +30,17 @@ def test_the_grid_covers_the_box_of_the_map_page() -> None:
     assert abs(m["west"] + (m["cols"] - 1) * m["step"] - BOX["east"]) < 1e-6
 
 
-def test_two_periods_one_grey_image_each_of_the_grid_size() -> None:
+def test_the_past_and_each_level_one_grey_image_each_of_the_grid_size() -> None:
     m = meta()
-    assert [p["label"] for p in m["periods"]] == ["1991-2020", "2071-2100"]
-    assert [p["origin"] for p in m["periods"]] == ["observed", "simulated"]
+    # The past observed, then the slider: a world at +1.6 to +4.0 °C every 0.2 °C, by regression
+    # over the 211 years of the simulation.
+    notches = [f"w{k}" for k in range(16, 41, 2)]
+    assert [p["label"] for p in m["periods"]] == ["1970-1990", "1991-2020", *notches]
+    assert [p["origin"] for p in m["periods"]] == ["observed"] * 2 + ["simulated"] * len(notches)
+    for period in m["periods"][2:]:
+        assert period["world"] == int(period["label"][1:]) / 10
+        assert period["method"] == "regression"
+        assert sum(len(years) for years in period["years"].values()) == 211
     for period in m["periods"]:
         image = Image.open(GEO / period["file"])
         assert image.mode == "L" and image.size == (m["cols"], m["rows"])

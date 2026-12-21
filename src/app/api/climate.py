@@ -36,7 +36,7 @@ import numpy as np
 from src.app.api import normals
 from src.app.api.contract import Climate, ClimateMonth, ClimateSnow, ClimateWindow, rounded
 from src.app.domain import koppen, snow, thresholds
-from src.app.store import FINE, PERIODS, Cell, Period, Store
+from src.app.store import FINE, PERIODS, Cell, Period, Store, simulated
 
 SPAN = 15
 SNOW_BASELINE = (1991, 2020)
@@ -49,7 +49,7 @@ NAMES = {
 
 
 def source(store: Store, name: str, cell: Cell) -> str:
-    return store.simulation.source if name == "cordex" else store.datasets(name, cell)
+    return store.simulation.source if simulated(name) else store.datasets(name, cell)
 
 
 def window(year: int) -> tuple[Period, int, int] | None:
@@ -117,7 +117,7 @@ def on_ground(store: Store, period: Period, cell: Cell, start: date, end: date) 
     where the model has too little of it (the figure of the diagram is then
     "rare" too). The stock runs from the 1 August before ``start``, in the same
     source; the days before the first 1 August the source holds are left null."""
-    if not counted(store, cell) or (period.source == "cordex" and rare(store, cell)):
+    if not counted(store, cell) or (simulated(period.source) and rare(store, cell)):
         return None
     held = max(store.first[name] for name in (period.source, FINE[period.source]) if name in store.first)
     origin = date(start.year - (start.month < thresholds.SNOW_RESET_MONTH), thresholds.SNOW_RESET_MONTH, 1)
@@ -142,7 +142,7 @@ def snows(store: Store, cell: Cell, period: Period, first: int, last: int,
     days, winters = snow_days(store, normals.SOURCE, cell, ref_first, ref_last)
     reference = ClimateSnow(days=rounded(days), winters=winters)
     days, winters = snow_days(store, period.source, cell, first, last)
-    if period.source != "cordex":
+    if not simulated(period.source):
         return ClimateSnow(days=rounded(days), winters=winters), reference
     base = dict(baseline_start_year=SNOW_BASELINE[0], baseline_end_year=SNOW_BASELINE[1])
     model, _ = snow_days(store, "cordex", cell, *SNOW_BASELINE)
@@ -166,7 +166,7 @@ def run(store: Store, cell: Cell, year: int, reference: int) -> Climate:
         window=ClimateWindow(
             start_year=first,
             end_year=last,
-            origin="simulated" if period.source == "cordex" else "observed",
+            origin="simulated" if simulated(period.source) else "observed",
             source=source(store, period.source, cell),
         ),
         months=shown,

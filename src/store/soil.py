@@ -39,7 +39,11 @@ from zarr.codecs import BloscCodec
 
 from src.app.domain import et0, soil, thresholds
 from src.store.build import STORE as POINT
-from src.store.maps import DAYS, EPOCH, SOURCES, STORE
+from src.store.maps import DAYS, SOURCES, STORE, origin as time_origin
+from src.config import DATA
+
+# The reservoirs live in the main point store: one of SSP5-8.5 has none.
+MAIN_POINT = DATA / "serve" / "point.zarr"
 
 NAME = "soil"
 INPUTS = ("tasmax", "tasmin", "tas", "pr", "hurs", "sfcWind", "rsds")
@@ -62,10 +66,19 @@ def read(group: zarr.Group, name: str, rows: slice, cols: slice) -> np.ndarray:
 
 def capacities(point: zarr.Group) -> np.ndarray:
     """The reservoir of each cell, in mm, as Store.capacity gives it."""
+    if "soil_capacity" not in point and (MAIN_POINT / "soil_capacity").exists():
+        point = zarr.open_group(MAIN_POINT, mode="r")
     if "soil_capacity" not in point:
         return np.full(point["domain"].shape, thresholds.SOIL_CAPACITY_MM)
     found = point["soil_capacity"][:].astype("float64")
     return np.where(np.isnan(found), thresholds.SOIL_CAPACITY_MM, found)
+
+
+def capacity_attrs(point: zarr.Group) -> dict:
+    for store in (point, zarr.open_group(MAIN_POINT, mode="r")):
+        if "soil_capacity" in store:
+            return dict(store["soil_capacity"].attrs)
+    return {"units": "mm", "everywhere": thresholds.SOIL_CAPACITY_MM}
 
 
 def block(group: zarr.Group, first: date, latitude: np.ndarray, altitude: np.ndarray,
@@ -89,7 +102,7 @@ def block(group: zarr.Group, first: date, latitude: np.ndarray, altitude: np.nda
 def build(point: zarr.Group, source: str) -> None:
     t0 = time.time()
     group = point[source]
-    origin = EPOCH + timedelta(days=int(group["time"][0]))
+    origin = time_origin(group["time"]) + timedelta(days=int(group["time"][0]))
     first, last = SOURCES[source]
     k0, n = (first - origin).days, (last - first).days + 1
     latitude = point["latitude"][:]
@@ -103,8 +116,7 @@ def build(point: zarr.Group, source: str) -> None:
         NAME, shape=(n, ny, nx), dtype="uint8", chunks=(DAYS, qy, qx), fill_value=FILL,
         compressors=[BloscCodec(cname="zstd", clevel=5, shuffle="shuffle")])
     arr.attrs.update({"scale_factor": 1, "_FillValue": FILL, "units": "%", "start": first.isoformat(),
-                      "capacity": dict(point["soil_capacity"].attrs) if "soil_capacity" in point
-                      else {"units": "mm", "everywhere": thresholds.SOIL_CAPACITY_MM}})
+                      "capacity": capacity_attrs(point)})
     for key in ("simulation",):
         if key in group["tasmax"].attrs:
             arr.attrs[key] = group["tasmax"].attrs[key]

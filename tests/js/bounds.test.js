@@ -56,6 +56,16 @@ describe("what the form refuses", () => {
     assert.match(refuse({ start: "2026-12-01", end: "2027-01-31" }, CONFIG), unavailable);
   });
 
+  it("accepts a season of a shifted period, and nothing between the two", () => {
+    const shifted = {
+      ...CONFIG,
+      periods: [...CONFIG.periods, { start: "2427-01-01", end: "2500-12-31", origin: "simulated", shift: 400 }],
+    };
+    assert.equal(refuse({ start: "2486-06-21", end: "2486-09-20" }, shifted), null);
+    assert.match(refuse({ start: "2200-06-21", end: "2200-09-20" }, shifted), /1970 à 2100/);
+    assert.match(refuse({ start: "2486-06-21", end: "2486-09-20" }, CONFIG), /1970 à 2100/);
+  });
+
   it("accepts the bounds themselves", () => {
     assert.equal(refuse({ start: "1970-01-01", end: "1970-01-31" }, CONFIG), null);
     assert.equal(refuse({ start: "2025-12-01", end: "2025-12-31" }, CONFIG), null);

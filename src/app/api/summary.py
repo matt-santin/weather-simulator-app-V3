@@ -83,8 +83,10 @@ def rank(store: Store, cell: Cell, start: date, end: date) -> SeasonRank | None:
     if not observed:
         return None
     warmer = sorted(y for y, v in observed.items() if v > shown)
+    cooler = sorted(y for y, v in observed.items() if v < shown)
     return SeasonRank(first=min(observed), last=max(observed), total=len(observed),
-                      warmer=len(warmer), warmer_years=warmer if len(warmer) <= NAMED else [])
+                      warmer=len(warmer), warmer_years=warmer if len(warmer) <= NAMED else [],
+                      cooler=len(cooler), cooler_years=cooler if len(cooler) <= NAMED else [])
 
 
 def run(store: Store, cell: Cell, start: date, end: date, reference: int) -> Summary:

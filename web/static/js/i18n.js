@@ -13,6 +13,27 @@
  * exception means widening that list, which is the moment to notice.
  */
 
+// The emission scenarios, named by their emissions as the IPCC ranks them (AR6
+// WG1, summary for policymakers) rather than by their codes, which mean nothing
+// to a visitor (17/12/2026). The codes stay in the data and in the method texts.
+const EMISSIONS = {
+  ssp126: "faibles", ssp245: "intermédiaires", ssp370: "élevées", ssp585: "très élevées",
+  "SSP1-2.6": "faibles", "SSP2-4.5": "intermédiaires", "SSP3-7.0": "élevées", "SSP5-8.5": "très élevées",
+};
+const emissions = (code) => EMISSIONS[code] ?? code;
+// "scénario d'émissions élevées", "scénarios d'émissions élevées et très élevées".
+// The window of the climate diagram: years ("2078-2092"), or for a season of a
+// warming level its name ("un monde à +3 °C", results.js, showClimate).
+const isYears = (years) => /^\d/.test(String(years));
+const inWindow = (years) => (isYears(years) ? `en ${years}` : `dans ${years}`);
+const ofWindow = (years) => (isYears(years) ? ` ${years}` : ` (${String(years).replace(/^(un|le) /, "")})`);
+const capital = (text) => String(text).charAt(0).toUpperCase() + String(text).slice(1);
+
+const scenarioOf = (codes) => {
+  const list = [].concat(codes).filter(Boolean);
+  return `${list.length > 1 ? "scénarios" : "scénario"} d'émissions ${list.map(emissions).join(" et ")}`;
+};
+
 export const texts = {
   site: {
     skip: "Aller au formulaire",
@@ -44,7 +65,7 @@ export const texts = {
     climateShort: "Climat",
     placeTitle: (place) => `La saison à ${place}, jour par jour`,
     mapTitle: "La même saison sur la carte d'Europe",
-    climateTitle: "Les climats de Köppen-Geiger de l'Europe, 1991-2020 et 2071-2100",
+    climateTitle: "Les climats de Köppen-Geiger de l'Europe, observés depuis 1970 et par niveau de réchauffement mondial",
   },
 
   // The banner asks before it explains. A site name at the top said what the
@@ -65,8 +86,8 @@ export const texts = {
     // temps fera-t-il à Nice en 2050 ? », qui viole pourtant la règle 1 — ce
     // qu'aucune formulation ne doit faire, c'est promettre la journée.
     questions: [
-      "Les étés seront-ils supportables dans 20 ans ?",
-      "Comment seront les hivers dans les années 2040 ?",
+      "Les étés seront-ils supportables dans un monde à +3 °C ?",
+      "À quoi ressemble un hiver dans un monde à +2 °C ?",
       "Faut-il se marier en avril plutôt qu'en juin ?",
       "Faut-il passer ses vieux jours à Nice ou à Lille ?",
       "Cet été, vacances à Ajaccio ou à Berck-plage ?",
@@ -97,11 +118,43 @@ export const texts = {
     // flowing line — which is the right thing to fall back to.
     // The name of the asterisk of the promise, read aloud: it opens the note.
     noteHint: "Dates disponibles et simulation",
-    example: "Visualisez l'été 2075 à Paris",
+    example: "Visualisez un été chaud à Paris dans un monde à +3 °C",
     promise:
       "Simulez la météo du futur.\n" +
       "Consultez celle du passé.\n" +
       "Partout en Europe. N'importe quand.",
+  },
+
+  // The chart of the home page (trajectory.js, 17/12/2026): pick a year of the
+  // past or a climate of the future on the warming of Europe.
+  periodChart: {
+    label:
+      "Réchauffement de l'Europe depuis 1850-1900 : années observées de 1970 à 2025, puis quatre scénarios " +
+      "d'émissions et les climats proposés par le site.",
+    europe: "Réchauffement en Europe (°C)",
+    title: (place) => `Une autre période à ${place}`,
+    hint: "Cliquez sur une année passée ou sur un climat futur.",
+    scenarios: {
+      ssp126: "Émissions faibles", ssp245: "Émissions intermédiaires",
+      ssp370: "Émissions élevées", ssp585: "Émissions très élevées",
+    },
+    // Where today's policies lead (Climate Action Tracker 11/2026: +2.7 °C in
+    // 2100; UNEP 2025: +2.8 °C), between two of the scenarios.
+    policies: "La trajectoire des politiques climatiques actuelles se situe entre les émissions intermédiaires et élevées.",
+    // The band shown, named in full inside the chart; the others by their world
+    // warming in the column at the right, under its own title (20/12/2026).
+    bands: { actuel: "Climat actuel", p2: "Monde à +2 °C", p25: "Monde à +2,5 °C", p3: "Monde à +3 °C", p35: "Monde à +3,5 °C", p4: "Monde à +4 °C" },
+    world: "Monde",
+    bandsShort: { actuel: "actuel", p2: "+2 °C", p25: "+2,5 °C", p3: "+3 °C", p35: "+3,5 °C", p4: "+4 °C" },
+    // Under the chart, the band under the pointer: where Europe is in it.
+    bandCaption: (name, low, high) => {
+      const one = (v) => `+${Number(v).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+      return `${name} : l'Europe y est entre ${one(low)} et ${one(high)} °C.`;
+    },
+    // Why the two do not agree, from the CMIP6 median of the IPCC Atlas (trajectoires.json, world).
+    gap: (europe) =>
+      "L'Europe se réchauffe plus vite que le monde : quand le monde atteint +2 °C, l'Europe est vers " +
+      `+${Number(europe).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} °C.`,
   },
 
   form: {
@@ -123,11 +176,13 @@ export const texts = {
     // epoch, the year then drawn at random (kinds.js). Both give a whole
     // season; the names say what the visitor picks: a year, or a kind.
     periodLabel: "Période",
-    modeSeason: "Choisir une année",
-    modeKind: "Choisir un type de saison",
+    // The past by year, the future by kind (17/12/2026). The years of the past
+    // come from the config once it has answered (home.js).
+    modeSeason: "Météo historique",
+    modeSeasonYears: (first, last) => `Météo historique (${first}-${last})`,
+    modeKind: "Météo future",
     season: "Saison",
     year: "Année",
-    epoch: "Époque",
     // The label of the kind list follows the season: "Un été plutôt…". The
     // seasons are all masculine, so the adjectives below agree with each.
     kindPrompt: (season) => `Un ${season} plutôt…`,
@@ -148,12 +203,54 @@ export const texts = {
       record: "Voir le record de douceur",
       coldestDay: "Voir le jour le plus froid",
     },
+    // The old climate (past data), then the warming levels (src/app/levels.py).
+    epoch: "Climat",
     epochs: {
-      old: "Ancien climat",
-      new: "Nouveau climat",
-      future: "Climat futur",
+      old: "Climat passé",
+      actuel: "Climat actuel",
+      p2: "Monde à +2 °C",
+      p25: "Monde à +2,5 °C",
+      p3: "Monde à +3 °C",
+      p35: "Monde à +3,5 °C",
+      p4: "Monde à +4 °C",
     },
+    // A notch of the home slider: the world warming, the unit said by the name above (20/12/2026).
+    notch: (world) => `+${String(world).replace(".", ",")}`,
     epochOption: (label, first, last) => `${label} (${first}-${last})`,
+    // A level is named by its warming only (19/12/2026): its dates depend on the
+    // scenario and are said under the list (summary.levelWhen).
+    // The list is short (20/12/2026): what a level is goes beside it (levelBrief) and behind its "?" (levelDetail).
+    levelOption: (label) => label,
+    // Beside the slider (20/12/2026): the year the world reaches the level, the
+    // first year the median of the CMIP6 models does (trajectoires.json, dates;
+    // kinds.js, levelYears), rounded to the decade as on the results page
+    // (20/12/2026), under high emissions (SSP3-7.0) for every notch, so that the
+    // dates rise with the notches (2050, 2060, 2070, 2080, 2090); under very high
+    // ones where high ones never get there.
+    levelBrief: (id, years) => {
+      if (id === "actuel") return "Niveau observé en Europe sur 2016-2025, proche d'un monde à +1,5 °C.";
+      if (!years) return "";
+      const near = (year) => Math.round(year / 10) * 10;
+      if (years.ssp370) return `Avec des émissions élevées, le monde atteint ce niveau vers ${near(years.ssp370)}.`;
+      if (years.ssp585) return `Avec des émissions très élevées, le monde atteint ce niveau vers ${near(years.ssp585)}.`;
+      return "Le monde n'atteint ce niveau qu'à la fin du siècle, ou après.";
+    },
+    // Behind the "?": the year of each scenario, unrounded.
+    levelDetail: (id, years) => {
+      if (id === "actuel") {
+        return "Réchauffement moyen de l'Europe observé sur 2016-2025 (E-OBS). Les saisons proposées viennent des " +
+          "années de la simulation où l'Europe a ce climat.";
+      }
+      if (!years) return "";
+      const at = (year, words) => `${year ? `en ${year}` : "pas avant 2100"} ${words}`;
+      const list = [at(years.ssp245, "avec des émissions intermédiaires (SSP2-4.5)"),
+        at(years.ssp370, "avec des émissions élevées (SSP3-7.0)"),
+        at(years.ssp585, "avec des émissions très élevées (SSP5-8.5)")].join(", ");
+      return "Première année où la médiane des modèles climatiques CMIP6 atteint ce réchauffement mondial : " +
+        `${list}. La trajectoire des politiques climatiques actuelles se situe entre les émissions intermédiaires ` +
+        "et élevées." + (id === "p4" ? " Les saisons proposées viennent toutes du scénario d'émissions très élevées." : "");
+    },
+    epochHint: "D'où viennent ces années",
     // Seasons are masculine in French: un été frais, un hiver doux.
     kinds: {
       coldRecord: "Record de fraîcheur",
@@ -215,6 +312,10 @@ export const texts = {
     loading: "Récupération des données…",
     back: "Nouvelle recherche",
     seasonSwitch: "Changer de saison",
+    // The second menu of the title (20/12/2026): a year of the past, or a climate of the future.
+    whenSwitch: "Changer d'année ou de climat",
+    whenPast: "Passé",
+    whenFuture: "Futur",
     seasonUnavailable: "données indisponibles",
     daysMore: (n) => `Afficher les ${n} journées`,
     daysLess: "Replier les journées",
@@ -289,6 +390,14 @@ export const texts = {
   // The summary card at the top of the results page (summary.js).
   summary: {
     heading: (season, years, place) => `${season} ${years}${place ? ` à ${place}` : ""}`,
+    levelNames: {
+      actuel: "climat actuel",
+      p2: "monde à +2 °C",
+      p25: "monde à +2,5 °C",
+      p3: "monde à +3 °C",
+      p35: "monde à +3,5 °C",
+      p4: "monde à +4 °C",
+    },
     hint: "Comment ces chiffres sont calculés",
     method: (reference) =>
       `Chaque chiffre est comparé à sa normale : sa moyenne sur les mêmes dates des années ` +
@@ -320,24 +429,55 @@ export const texts = {
     warm: { summer: "chaud", winter: "doux", spring: "chaud", autumn: "chaud" },
     cool: { summer: "frais", winter: "froid", spring: "frais", autumn: "frais" },
     warmPlural: { summer: "chauds", winter: "doux", spring: "chauds", autumn: "chauds" },
+    coolPlural: { summer: "frais", winter: "froids", spring: "frais", autumn: "frais" },
     rankAll: (side, total, plural, span, other) =>
       `Plus ${side} que les ${total} ${other ? "autres " : ""}${plural} observés ${span}.`,
     rankFew: (n, singular, plural, side, sides, span, years) =>
       n === 1
         ? `Un seul ${singular} observé ${span} a été plus ${side} : ${years}.`
         : `Seuls ${n} ${plural} observés ${span} ont été plus ${sides} : ${years}.`,
-    rankMost: (side, n, total, plural, span, other) =>
-      `Plus ${side} que ${n} des ${total} ${other ? "autres " : ""}${plural} observés ${span}.`,
     rankSpan: (first, last) => `de ${first} à ${last}`,
     rankMethod:
       " Le classement compare la moyenne des températures maximales à celle des mêmes dates " +
       "de chaque année observée.",
     // The kind the season was drawn from on the home form (results.js, `showKind`).
-    epochOf: { old: "de l'ancien climat", new: "du nouveau climat", future: "du climat futur" },
+    epochOf: {
+      old: "de l'ancien climat",
+      actuel: "du climat actuel",
+      p2: "d'un monde à +2 °C",
+      p25: "d'un monde à +2,5 °C",
+      p3: "d'un monde à +3 °C",
+      p35: "d'un monde à +3,5 °C",
+      p4: "d'un monde à +4 °C",
+    },
+    // A season of a level, in one short sentence (20/12/2026): what was drawn,
+    // in which climate, and when the world gets there, rounded to the decade,
+    // under high emissions (SSP3-7.0); the scenario said only when it is the
+    // very high one. "Plausible, not a forecast" is the warning bar's to say.
+    levelWhen: (id, years) => {
+      if (id === "actuel") return ", celui de l'Europe en 2016-2025";
+      if (!years) return "";
+      const decade = (year) => Math.round(year / 10) * 10;
+      if (years.ssp370) return `, atteint aux alentours de ${decade(years.ssp370)}`;
+      if (years.ssp585) return `, atteint aux alentours de ${decade(years.ssp585)} avec des émissions très élevées`;
+      return ", atteint à la fin du siècle ou après";
+    },
+    levelDrawn: (singular, kind, id, when) =>
+      `Un ${singular} ${kind.toLowerCase()} tiré au hasard dans ${texts.climate.levelWindow[id]}${when}.`,
+    levelFixed: (kind, epoch, when) => `${kind} ${epoch}${when}.`,
+    levelOnly: (id, when) => `${capital(texts.climate.levelWindow[id])}${when}.`,
+    // The level switch under the summary of a season of a level (results.js, offerLevels).
+    levelOther: (singular, kind) => `Le même ${singular}${kind ? ` ${kind.toLowerCase()}` : ""} dans un autre climat :`,
+    levelShort: { actuel: "Climat actuel", p2: "+2 °C", p25: "+2,5 °C", p3: "+3 °C", p35: "+3,5 °C", p4: "+4 °C" },
+    redrawLevel: (singular, kind) => `Un autre ${singular}${kind ? ` ${kind.toLowerCase()}` : ""}`,
+    redrawLevelTitle: "Une autre saison du même type, dans le même climat",
+    // The title of a season of a level: "Été, monde à +3 °C, à Paris".
+    levelHeading: (season, level, place) => `${season}, ${level}${place ? `, à ${place}` : ""}`,
     drawn: (singular, kind, epoch, first, last) =>
       `Un ${singular} ${kind.toLowerCase()} ${epoch} (${first}-${last}), tiré au hasard.`,
     fixed: (kind, epoch, first, last) => `${kind} ${epoch} (${first}-${last}).`,
     redraw: "Tirer une autre année",
+    redrawTitle: "Une autre saison du même type, du même climat",
     redrawing: "Tirage…",
     loading: "Calcul de la synthèse…",
     more: "Voir cette saison parmi toutes les années",
@@ -396,16 +536,25 @@ export const texts = {
     title: "Le climat du lieu, mois par mois",
     hint: "Comment lire le diagramme",
     months: ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"],
-    legendTemperature: (years) => `Température moyenne ${years}`,
-    legendRain: (years) => `Précipitations ${years}`,
+    legendTemperature: (years) => `Température moyenne${ofWindow(years)}`,
+    legendRain: (years) => `Précipitations${ofWindow(years)}`,
     legendReference: (years) => `${years}, en gris`,
     legendDry: "Mois sec",
+    // The window of a season of a warming level, in place of its years (results.js, showClimate).
+    levelWindow: {
+      actuel: "le climat actuel",
+      p2: "un monde à +2 °C",
+      p25: "un monde à +2,5 °C",
+      p3: "un monde à +3 °C",
+      p35: "un monde à +3,5 °C",
+      p4: "un monde à +4 °C",
+    },
     criterion:
       "Échelle de Bagnouls et Gaussen : 20 mm de pluie au niveau de 10 °C. " +
       "Un mois est sec quand ses précipitations (mm) sont au plus le double de sa " +
       "température moyenne (°C) : la barre reste sous la courbe.",
     summary: (years, temperature, rain, dry = []) =>
-      `${years} : ${temperature} °C en moyenne annuelle, ${rain} mm par an, ` +
+      `${capital(years)} : ${temperature} °C en moyenne annuelle, ${rain} mm par an, ` +
       (dry.length === 0
         ? "aucun mois sec."
         : `${dry.length === 1 ? "1 mois sec" : `${dry.length} mois secs`} (${dry.join(", ")}).`),
@@ -428,9 +577,9 @@ export const texts = {
       return whole === 1 ? "1 jour" : `${whole} jours`;
     },
     snow: (own, years, reference, referenceYears) =>
-      `Neige au sol : ${own} par hiver en ${years} ; ${reference} par hiver en ${referenceYears}.`,
+      `Neige au sol : ${own} par hiver ${inWindow(years)} ; ${reference} par hiver en ${referenceYears}.`,
     snowRare: (years, reference, referenceYears) =>
-      `Neige au sol : trop rare pour être chiffrée en ${years} ; ` +
+      `Neige au sol : trop rare pour être chiffrée ${inWindow(years)} ; ` +
       `${reference} par hiver en ${referenceYears}.`,
     // The Köppen-Geiger class of the two sets of twelve months (src.app.domain.koppen).
     koppenHint: "Comment la classe de Köppen-Geiger est calculée",
@@ -440,7 +589,7 @@ export const texts = {
     // The title of the section once the class is known, and the line under it.
     // The years joined by a non-breaking hyphen: a title over several lines
     // must not leave "2086-" at the end of one.
-    titleKoppen: (own, years) => `Le climat du lieu : ${own} en ${years.replace("-", "\u2011")}`,
+    titleKoppen: (own, years) => `Le climat du lieu : ${own} ${inWindow(isYears(years) ? years.replace("-", "\u2011") : years)}`,
     koppen: (reference, referenceYears, same) =>
       same
         ? `Classification de Köppen-Geiger, la même qu'en ${referenceYears}.`
@@ -449,7 +598,7 @@ export const texts = {
     koppenMethod: (simulated) =>
       "Classification de Köppen-Geiger, selon les critères de Beck et al. (2023), calculée sur les " +
       "moyennes mensuelles du diagramme : températures et précipitations de chaque mois, sur 15 ans " +
-      "autour de l'année affichée et sur les 30 ans de la référence. Une maille de 10 à 25 km peut " +
+      "autour de la saison affichée et sur les 30 ans de la référence. Une maille de 10 à 25 km peut " +
       "différer du climat exact d'une ville, surtout en montagne et sur les côtes." +
       (simulated
         ? " Pour une période simulée : ce modèle climatique se réchauffe un peu moins vite que la moyenne " +
@@ -535,7 +684,25 @@ export const texts = {
   // The page /climats: the Köppen-Geiger classes of Europe, then and later.
   climates: {
     title: "Climats de Köppen-Geiger",
-    switch: "Période affichée",
+    switch: "Climat affiché",
+    reference: "1991-2020 (observé)",
+    // The slider (17/12/2026): the past observed, then the world level of each
+    // notch, the first one being today's climate.
+    past: (period) => `${period} (observé)`,
+    notch: (world, present) =>
+      `Monde à +${Number(world).toFixed(1).replace(".", ",")} °C${present ? " (climat actuel)" : ""}`,
+    notchShort: (world) => `+${Number(world).toFixed(1).replace(".", ",")} °C`,
+    // Under the name of the climate shown, on a line of its own (20/12/2026): the
+    // name keeps to one line, the buttons under them do not move while it plays.
+    qualifier: { observed: "Observé", present: "Climat actuel", simulated: "Simulé" },
+    play: "Faire défiler les climats",
+    previous: "Climat précédent",
+    next: "Climat suivant",
+    // A notch of the slider: each month by regression over every year of the
+    // simulation on its warming level (src/store/koppen.py, 17/12/2026).
+    level: (count, scenarios) =>
+      `Climat estimé à partir des ${count} années de la simulation (${scenarioOf(scenarios)}), ` +
+      "selon leur niveau de réchauffement : un climat plausible, pas une prévision.",
     loading: "Chargement des cartes des climats…",
     failed: "Les cartes des climats n'ont pas pu être chargées. Réessayez dans un instant.",
     mapLabel:
@@ -543,7 +710,7 @@ export const texts = {
       "Les classes présentes sont listées à droite.",
     observed: "Données passées : réanalyse ERA5, températures E-OBS.",
     simulated: (scenario) =>
-      `Simulation climatique corrigée${scenario ? `, scénario ${scenario}` : ""} : ` +
+      `Simulation climatique corrigée${scenario ? `, ${scenarioOf(scenario)}` : ""} : ` +
       "un climat plausible, pas une prévision.",
     legend: "Classes (en grisé : absentes de la période affichée)",
     classLine: (period, code, name) => `${period} : ${name ? `${name} (${code})` : code}`,
@@ -553,12 +720,18 @@ export const texts = {
     method:
       "Classification de Köppen-Geiger selon les critères de Beck et al. (2023), calculée sur chaque " +
       "maille de 0,1° (environ 10 km) à partir des températures et des précipitations de chaque mois, " +
-      "moyennées sur 30 ans. Les températures sont celles de la maille, sans correction d'altitude : en " +
-      "montagne, la classe d'un village peut différer de celle de sa recherche, qui porte aussi sur 15 ans " +
-      "autour de l'année choisie. 2071-2100 vient d'un seul modèle climatique, qui se réchauffe un peu " +
-      "moins vite que la moyenne des modèles récents : comparé aux cartes de Beck et al. (2071-2099), il " +
-      "donne la même classe sur 70 % de l'Europe, ailleurs le plus souvent une classe plus fraîche. " +
-      "Détails dans « Tout comprendre sur les données affichées ».",
+      "moyennées sur 1970-1990 ou 1991-2020 pour le passé observé. Pour un niveau de réchauffement mondial, " +
+      "chaque mois est estimé à partir des 211 années de la simulation (historique 1976-2014, scénarios " +
+      "SSP3-7.0 et SSP5-8.5 jusqu'en 2100) : maille par maille, la température suit une droite et la pluie " +
+      "une évolution en pourcentage en fonction du réchauffement européen de chaque année, lues au niveau " +
+      "choisi. Cette régression efface le hasard d'une année à l'autre, qui ferait clignoter les classes " +
+      "proches d'un seuil ; elle mélange les deux scénarios, dont les climats diffèrent un peu à niveau égal " +
+      "(aérosols). Le lien entre réchauffement mondial et réchauffement européen est la médiane des modèles " +
+      "CMIP6 de l'Atlas du GIEC. Le climat actuel observé en Europe (2016-2025) correspond à un monde à " +
+      "environ +1,6 °C. Les températures sont celles " +
+      "de la maille, sans correction d'altitude : en montagne, la classe d'un village peut différer de " +
+      "celle de sa recherche, qui porte aussi sur 15 ans autour de l'année choisie. Les niveaux viennent " +
+      "d'un seul modèle climatique. Détails dans « Tout comprendre sur les données affichées ».",
   },
 
   // The map page. Every sentence it shows, as on every other page.
@@ -582,10 +755,21 @@ export const texts = {
     sourceTitle: "Sources et méthode",
     season: "Saison",
     year: "Année",
+    epoch: "Climat",
+    // The past, year by year; then the warming levels, as the home form names them.
+    epochPast: (first, last) => `Passé (${first}-${last})`,
+    // The first notch of the slider of the climates (20/12/2026).
+    pastNotch: "Passé",
+    levelTitle: (variable, season, level) => `${variable}, ${season.toLowerCase()}, ${level}`,
+    // The years of a level, grouped by scenario (20/12/2026): the group names it, each year is the model's.
+    levelGroup: (scenario) => `Émissions ${emissions(scenario)} (${scenario})`,
+    levelNote: (year, scenario) =>
+      `Saison de l'année ${year} de la simulation (${scenarioOf(scenario)}), une année où l'Europe a le climat ` +
+      "de ce niveau : une météo plausible, pas une prévision.",
     // The simulation is the one /api/config names (the store's), never written here.
     simulated: (simulation) =>
-      "Les journées après 2026 viennent d'une simulation climatique, sous le scénario " +
-      `${simulation.scenario} : une météo plausible pour la saison et le climat de son ` +
+      "Les journées après 2026 viennent d'une simulation climatique, sous un " +
+      `${scenarioOf(simulation.scenario)} : une météo plausible pour la saison et le climat de son ` +
       "époque, pas le temps qu'il fera ce jour-là.",
     play: "Lecture",
     pause: "Pause",
@@ -656,6 +840,10 @@ export const texts = {
       "Les journées passées viennent d'observations (E-OBS, températures) et de la " +
       "réanalyse ERA5, non d'un modèle climatique.",
     noGrid: "Aucune journée simulée : ces journées viennent d'E-OBS (températures) et de la réanalyse ERA5.",
+    // A season of a warming level: the year of the run it was taken from (19/12/2026).
+    season: (year, scenario) =>
+      `Saison tirée de l'année ${year} de la simulation (${scenarioOf(scenario)}), une année où l'Europe a le ` +
+      "climat de ce niveau. Le diagramme climatique porte sur les 15 années de la simulation autour d'elle.",
     altitude: (place, cell) =>
       `Températures ramenées de l'altitude moyenne de la maille (${cell} m) à celle du lieu (${place} m), ` +
       "par un gradient propre à chaque mois.",

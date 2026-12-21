@@ -73,18 +73,22 @@
           <!-- Sharing (18/11/2026), at the right of the summary title since
                19/11/2026: the window of the picture and the link (sharing.js),
                shown once the days are in. The pictogram alone on a phone. -->
+          <!-- Another year of the same kind and epoch (13/12/2026): beside the
+               share button, the pictogram alone on a phone (results.js, showKind). -->
+          <button type="button" id="summary-redraw" class="pill summary-share summary-redraw" data-attr-title="summary.redrawTitle" hidden><svg class="pill-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2.5" /><circle cx="5.5" cy="5.5" r="0.9" fill="currentColor" stroke="none" /><circle cx="10.5" cy="10.5" r="0.9" fill="currentColor" stroke="none" /><circle cx="8" cy="8" r="0.9" fill="currentColor" stroke="none" /></svg><span class="summary-share-label" data-text="summary.redraw"></span></button>
           <button type="button" id="share-open" class="pill pill-share summary-share" aria-haspopup="dialog" aria-controls="share" hidden><svg class="pill-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V1.8M4.8 4.8 8 1.6l3.2 3.2M5.5 7H3v7.5h10V7h-2.5" /></svg><span class="summary-share-label" data-text="share.open"></span></button>
         </div>
         <!-- Where the season stands among the observed ones, in one sentence
              (summary.js, `standing`): what the figures below add up to. -->
         <p id="summary-rank" class="summary-rank" hidden></p>
         <!-- The kind and the epoch the season was drawn from, when the search
-             came from "Choisir un type de saison" (?type&epoque), and another
+             came from "Météo future" (?type&epoque), and another
              draw of the same kind. -->
         <p id="summary-kind" class="summary-kind" hidden>
           <span id="summary-kind-text"></span>
-          <button type="button" id="summary-redraw" class="link" data-text="summary.redraw" hidden></button>
         </p>
+        <!-- The same season in the other warming levels (results.js, offerLevels). -->
+        <p id="summary-levels" class="summary-levels" hidden></p>
         <ul id="summary-figures" class="summary-figures"></ul>
         <p id="summary-status" class="compare-note" aria-live="polite"></p>
       </section>
@@ -258,6 +262,23 @@
       </div>
 
       <!--
+        Another period of the same season and place, picked on the chart of the
+        warming of Europe (trajectory.js): a year of the past, or a climate of
+        the future. It took the place of the matrix of the years (18/12/2026),
+        whose section stays below, hidden and no longer filled. Filled by
+        results.js; hidden until it is.
+      -->
+      <section id="period" class="climate-section" hidden>
+        <h2 id="period-title" class="climate-title"></h2>
+        <div class="trajectory-box">
+          <div id="trajectory"></div>
+          <p id="trajectory-caption" class="trajectory-caption" aria-live="polite"></p>
+          <p id="trajectory-gap" class="trajectory-note"></p>
+          <p class="trajectory-note" data-text="periodChart.policies"></p>
+        </div>
+      </section>
+
+      <!--
         Every year from 1970 to 2100: the dates of the search in each, one tile
         per year, coloured by the anomaly to the reference period. Filled by
         results.js and matrix.js; hidden until it is.
@@ -389,7 +410,9 @@
       <details id="provenance" class="provenance" hidden>
         <summary data-text="provenance.summary"></summary>
         <dl id="provenance-grid" class="pairs"></dl>
-        <p data-text="provenance.observed"></p>
+        <!-- Only for a range of observed and simulated days (results.js): wholly
+             observed, the grid line says it; wholly simulated, it is no concern. -->
+        <p id="provenance-observed" data-text="provenance.observed" hidden></p>
       </details>
     </main>
   </body>

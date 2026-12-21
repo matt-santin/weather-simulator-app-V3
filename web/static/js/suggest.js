@@ -80,7 +80,7 @@ export function typicalSpan(observed) {
  */
 export function recordPick(kinds, season, shownYear, shownKind = null) {
   const winter = season === "winter";
-  const epoch = (kinds?.epochs ?? []).find((e) => e.id === (winter ? "old" : "future"));
+  const epoch = (kinds?.epochs ?? []).find((e) => e.id === (winter ? "old" : "p3"));
   if (!epoch) return null;
   const sign = winter ? -1 : 1;
   const seasonKind = winter ? "coldRecord" : "record";

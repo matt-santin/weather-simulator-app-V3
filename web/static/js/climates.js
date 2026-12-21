@@ -1,7 +1,11 @@
 /**
- * The page /climats: the Köppen-Geiger classes of Europe in 1991-2020 and in
- * 2071-2100, one map and a switch between the two, zoomed and moved as the map
- * page is (mapview.js). Opened on the whole of Europe, on 2071-2100.
+ * The page /climats: the Köppen-Geiger classes of Europe, the past observed
+ * (1970-1990, 1991-2020) then a world at +1.6 to +4.0 °C every 0.2 °C (each
+ * by regression over the years of the simulation, src/store/koppen.py), one map
+ * and a slider over them with a player (17/12/2026), zoomed and moved as the
+ * map page is (mapview.js). Opened on the whole of Europe, on the climate of
+ * the URL (?epoque: a notch, a past period, or a level of the weather pages,
+ * shown at its notch) or on +3 °C.
  *
  * Fetched once: the grid and the two grey images of the classes (static files,
  * src/store/koppen.py), the country outlines, the config (the scenario).
@@ -10,7 +14,8 @@
  * the cells are larger than its pixels.
  *
  * A place may come in the URL (lieu, lat, lon and the rest of the query of the
- * results page): it is marked, the panel gives its two classes at its cell,
+ * results page): it is marked, the panel gives its class in 1991-2020 and in the
+ * climate shown,
  * and the link back opens its results with the same query.
  */
 
@@ -21,12 +26,22 @@ import { texts } from "./i18n.js";
 import { MAX_ZOOM, WHOLE, boxFrame, pan, projection, unzoom, zoomAt } from "./mapview.js";
 import { classAt, COLORS, paint, present } from "./koppenmap.js";
 import { fillNav } from "./nav.js";
-import { mapHref, seasonYear } from "./links.js";
+import { mapHref, seasonYear, servedQuery } from "./links.js";
 import { dominantSeason } from "./season.js";
 
 /** The width of the images painted, in pixels of the map drawn whole. */
 const BASE = 2400;
-const PERIODS = ["1991-2020", "2071-2100"];
+const REFERENCE = "1991-2020";
+const DEFAULT = "w30";
+// The levels of the weather pages (src/app/levels.py) to the notch whose
+// European target is nearest to theirs (20/12/2026: the levels are centred on a
+// world warming; +2,5 and +3,5 °C fall between two notches): a link from a
+// result opens its climate.
+const NOTCH_OF = { old: "1970-1990", actuel: "w16", p2: "w20", p25: "w26", p3: "w30", p35: "w34", p4: "w40" };
+// A notch every STEP ms while playing; the cache of painted maps, each about
+// 20 MB, is kept to a few.
+const STEP = 1100;
+const CACHED = 4;
 
 const stage = document.getElementById("climates-stage");
 const mapMain = document.getElementById("maps-main");
@@ -36,7 +51,14 @@ const status = document.getElementById("maps-status");
 const failure = document.getElementById("climates-failure");
 const origin = document.getElementById("climates-origin");
 const legendList = document.getElementById("climates-legend");
-const switches = [...document.querySelectorAll(".climates-switch .toggle")];
+const periodField = document.getElementById("climates-period");
+const valueField = document.getElementById("climates-value");
+const qualifierField = document.getElementById("climates-qualifier");
+const firstEnd = document.getElementById("climates-first");
+const lastEnd = document.getElementById("climates-last");
+const playButton = document.getElementById("climates-play");
+const prevButton = document.getElementById("climates-prev");
+const nextButton = document.getElementById("climates-next");
 const zoomIn = document.getElementById("maps-zoom-in");
 const zoomOut = document.getElementById("maps-zoom-out");
 const zoomWhole = document.getElementById("maps-zoom-whole");
@@ -52,10 +74,13 @@ wireHints();
 const state = {
   meta: null,
   grids: {}, // period: Uint8Array of the classes
-  images: {}, // period: canvas of the map drawn whole, BASE wide
+  images: new Map(), // period: canvas of the map drawn whole, BASE wide; the last CACHED used
+  labels: [], // the periods in the order of the slider
+  timer: null, // the player, while it plays
   frame: null,
   rings: [],
-  period: "2071-2100",
+  period: DEFAULT,
+  epochs: [], // the epochs of /api/config: the levels' names
   zoom: WHOLE,
   view: null,
   place: null,
@@ -76,27 +101,89 @@ async function boot() {
     state.rings = shapes.rings;
     state.frame = boxFrame(shapes.box);
     state.scenario = config?.simulation?.scenario ?? "";
-    for (const period of meta.periods) state.grids[period.label] = await classesOf(period.file);
+    state.epochs = config?.epochs ?? [];
+    state.scenarios = Object.fromEntries((config?.periods ?? []).filter((p) => p.scenario)
+      .map((p) => [p.shift ? "point585.zarr" : "point.zarr", p.scenario]));
+    const grids = await Promise.all(meta.periods.map((period) => classesOf(period.file)));
+    meta.periods.forEach((period, k) => { state.grids[period.label] = grids[k]; });
   } catch (error) {
     status.textContent = "";
     failure.hidden = false;
     failure.textContent = texts.climates.failed;
     return;
   }
-  state.place = placeOf(new URLSearchParams(window.location.search));
-  fillPlace();
-  fillLegend();
-  for (const button of switches) {
-    button.addEventListener("click", () => choose(button.dataset.period));
-  }
+  const query = new URLSearchParams(window.location.search);
+  const labels = state.meta.periods.map((p) => p.label);
+  state.labels = labels;
+  const asked = NOTCH_OF[query.get("epoque")] ?? query.get("epoque");
+  state.period = labels.includes(asked) ? asked : DEFAULT;
+  periodField.max = String(labels.length - 1);
+  firstEnd.textContent = shortOf(labels[0]);
+  lastEnd.textContent = shortOf(labels.at(-1));
+  periodField.addEventListener("input", () => {
+    stop();
+    go(labels[Number(periodField.value)]);
+  });
+  playButton.addEventListener("click", () => (state.timer ? stop() : play()));
+  prevButton.addEventListener("click", () => { stop(); step(-1); });
+  nextButton.addEventListener("click", () => { stop(); step(1); });
+  state.place = placeOf(query);
   status.textContent = "";
   stage.hidden = false;
   choose(state.period);
+  fillPlace();
   wireMap();
   new ResizeObserver(draw).observe(mapMain);
   window.addEventListener("resize", draw);
-  // The other period painted while the visitor looks at the first.
-  setTimeout(() => PERIODS.forEach(image), 0);
+}
+
+/** Show a period, and write it in the URL. */
+function go(period) {
+  choose(period);
+  fillPlace();
+  const url = new URL(window.location.href);
+  url.searchParams.set("epoque", period);
+  history.replaceState(null, "", url);
+}
+
+/** The next or previous notch; false at an end. */
+function step(by) {
+  const k = state.labels.indexOf(state.period) + by;
+  if (k < 0 || k >= state.labels.length) return false;
+  go(state.labels[k]);
+  return true;
+}
+
+/**
+ * Run through the notches from the one shown (from the first when at the
+ * last); the last one shown its time, back to the first, stopped (20/12/2026).
+ */
+function play() {
+  if (state.period === state.labels.at(-1)) go(state.labels[0]);
+  playButton.classList.add("is-playing");
+  const tick = () => {
+    if (state.period === state.labels.at(-1) || !step(1)) {
+      go(state.labels[0]);
+      stop();
+      return;
+    }
+    state.timer = setTimeout(tick, STEP);
+    ahead();
+  };
+  state.timer = setTimeout(tick, STEP);
+  ahead();
+}
+
+function stop() {
+  clearTimeout(state.timer);
+  state.timer = null;
+  playButton.classList.remove("is-playing");
+}
+
+/** The next map painted while this one is looked at, so that the player does not stall on it. */
+function ahead() {
+  const next = state.labels[state.labels.indexOf(state.period) + 1];
+  if (next) setTimeout(() => image(next), 0);
 }
 
 /** The classes of a grey image: one byte per cell, read without any colour correction. */
@@ -120,7 +207,12 @@ async function classesOf(file) {
 
 /** The map of a period drawn whole, painted once. */
 function image(period) {
-  if (state.images[period]) return state.images[period];
+  const cached = state.images.get(period);
+  if (cached) {
+    state.images.delete(period);
+    state.images.set(period, cached);
+    return cached;
+  }
   const whole = projection(state.frame, BASE);
   const height = Math.round(whole.height);
   const canvas = document.createElement("canvas");
@@ -130,29 +222,67 @@ function image(period) {
   const data = context.createImageData(BASE, height);
   data.data.set(paint(state.meta, state.grids[period], BASE, height, whole.unproject));
   context.putImageData(data, 0, 0);
-  state.images[period] = canvas;
+  state.images.set(period, canvas);
+  while (state.images.size > CACHED) state.images.delete(state.images.keys().next().value);
   return canvas;
+}
+
+/** The period of koppen.json of a label. */
+function periodOf(label) {
+  return state.meta.periods.find((p) => p.label === label);
+}
+
+/** A climate over the slider: "1970-1990 (observé)", "Monde à +1,6 °C (climat actuel)". */
+function optionOf(label) {
+  const period = periodOf(label);
+  if (period?.world === undefined) return texts.climates.past(label);
+  return texts.climates.notch(period.world, label === state.labels.find((l) => periodOf(l)?.world !== undefined));
+}
+
+/** A climate in a line of the panel or the tooltip: "1991-2020", "Monde à +3 °C". */
+function nameOf(label) {
+  const period = periodOf(label);
+  return period?.world === undefined ? label : texts.climates.notch(period.world, false);
+}
+
+/** A climate at an end of the slider: "1970", "+3,8 °C". */
+function shortOf(label) {
+  const period = periodOf(label);
+  return period?.world === undefined ? label.slice(0, 4) : texts.climates.notchShort(period.world);
 }
 
 function choose(period) {
   state.period = period;
-  for (const button of switches) button.setAttribute("aria-pressed", String(button.dataset.period === period));
-  const simulated = state.meta.periods.find((p) => p.label === period)?.origin === "simulated";
-  origin.textContent = simulated ? texts.climates.simulated(state.scenario) : texts.climates.observed;
+  periodField.value = String(state.labels.indexOf(period));
+  const notch = periodOf(period)?.world !== undefined;
+  const present = notch && period === state.labels.find((l) => periodOf(l)?.world !== undefined);
+  valueField.textContent = nameOf(period);
+  qualifierField.textContent = texts.climates.qualifier[!notch ? "observed" : present ? "present" : "simulated"];
+  periodField.setAttribute("aria-valuetext", optionOf(period));
+  prevButton.disabled = period === state.labels[0];
+  nextButton.disabled = period === state.labels.at(-1);
+  const shown = state.meta.periods.find((p) => p.label === period);
+  if (shown?.origin === "simulated" && shown.years) {
+    const parts = Object.entries(shown.years);
+    const count = parts.reduce((sum, [, years]) => sum + years.length, 0);
+    origin.textContent = texts.climates.level(count, parts.map(([store]) => state.scenarios[store] ?? store));
+  } else {
+    origin.textContent = shown?.origin === "simulated" ? texts.climates.simulated(state.scenario) : texts.climates.observed;
+  }
   fillLegend();
   draw();
 }
 
 /** The weather map of the place, on the season of its results when the dates are one. */
 function weatherMap(place) {
-  const query = new URLSearchParams(window.location.search);
+  const query = servedQuery(new URLSearchParams(window.location.search));
   const start = query.get("debut");
   const end = query.get("fin");
   const season = start && end ? dominantSeason({ start, end, latitude: place.latitude }) : null;
   const year = season ? seasonYear(season, start, end) : null;
   if (!season || year === null) return "/cartes";
   return mapHref({ season, year, place: place.name, latitude: place.latitude, longitude: place.longitude,
-    elevation: query.get("alt") });
+    elevation: query.get("alt"), epoch: query.get("epoque") });
 }
 
 /** The place of the URL, or null; the query is kept for the way back. */
@@ -165,11 +295,14 @@ function placeOf(query) {
   return { name, latitude, longitude, back: `/resultats?${query}` };
 }
 
-/** The two classes of a point, as the panel and the tooltip write them. */
+/** The classes of a point in 1991-2020 and in the climate shown, as the panel and the tooltip write them. */
 function described(lon, lat) {
-  return PERIODS.map((period) => {
+  const periods = state.period === REFERENCE ? [REFERENCE] : [REFERENCE, state.period];
+  return periods.map((period) => {
     const code = classAt(state.meta, state.grids[period], lon, lat);
-    return { period, code, line: code ? texts.climates.classLine(period, code, texts.climate.koppenNames[code]) : "" };
+    const name = nameOf(period);
+    return { period, code, name,
+      line: code ? texts.climates.classLine(name, code, texts.climate.koppenNames[code]) : "" };
   });
 }
 
@@ -183,8 +316,9 @@ function fillPlace() {
   }
   const [past, future] = described(place.longitude, place.latitude);
   hereLabel.textContent = place.name;
-  herePast.textContent = past.line || texts.climates.none(past.period);
-  hereFuture.textContent = future.line || texts.climates.none(future.period);
+  herePast.textContent = past.line || texts.climates.none(past.name);
+  hereFuture.hidden = !future;
+  if (future) hereFuture.textContent = future.line || texts.climates.none(future.name);
   hereLink.href = place.back;
   hereLink.textContent = texts.climates.back(place.name);
   fillNav({ current: "climate", place: place.name, placeHref: place.back, mapHref: weatherMap(place), climateHref: thisPage });
@@ -289,7 +423,7 @@ function tooltip([x, y]) {
     ...lines.map((line) =>
       el(line.period === state.period ? "strong" : "span", {
         className: "climates-tip-line",
-        text: line.line || texts.climates.none(line.period),
+        text: line.line || texts.climates.none(line.name),
       }),
     ),
   );

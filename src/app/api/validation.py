@@ -21,7 +21,7 @@ MAX_DAYS = 92
 
 def periods_text() -> str:
     """The served periods, as the refusal reads them: "1970-2025 et 2027-2100"."""
-    return " et ".join(f"{p.start.year}-{p.end.year}" for p in PERIODS)
+    return " et ".join(f"{p.start.year}-{p.end.year}" for p in PERIODS if not p.shift)
 
 
 class Range(BaseModel):

@@ -46,11 +46,41 @@
     and becomes something the eye has to read through.
   -->
   <body class="doc">
+    <!-- The bar of the other pages (20/12/2026), written out: no script here.
+         "Page précédente" is shown by the server when the visitor came from a
+         page of the site (src.app.api.app, documentation, back_link). -->
+    <nav class="site-nav" aria-label="Navigation">
+      <a class="site-nav-home" href="/">
+        <span class="site-nav-icon" aria-hidden="true"></span>
+        <span class="site-nav-name">Météo 2100</span>
+      </a>
+      <ul class="site-nav-tabs">
+        <li><a id="doc-previous" class="site-nav-tab" href="/" hidden>← Page précédente</a></li>
+      </ul>
+    </nav>
+
     <header class="banner">
       <h1>Comment connaître la météo n'importe où, n'importe quand&nbsp;?</h1>
     </header>
 
     <main class="doc-body">
+      <!-- The contents (20/12/2026): plain links to the headings, no script. -->
+      <nav class="doc-toc" aria-labelledby="doc-toc-title">
+        <h2 id="doc-toc-title" class="doc-toc-title">Sommaire</h2>
+        <ol>
+          <li>
+            <a href="#journees">D'où viennent les journées&nbsp;?</a>
+            <ol><li><a href="#koppen">Les climats de Köppen-Geiger&nbsp;: attendus et obtenus</a></li></ol>
+          </li>
+          <li><a href="#niveaux">Le futur par niveau de réchauffement</a></li>
+          <li><a href="#correction">La correction du modèle</a></li>
+          <li><a href="#journee">Ce qu'affiche une journée</a></li>
+          <li><a href="#normales">La comparaison aux normales</a></li>
+          <li><a href="#limites">Les limites</a></li>
+          <li><a href="#sources">Sources et crédits</a></li>
+        </ol>
+      </nav>
+
       <section>
         <p>
           Afin de sensibiliser aux effets tangibles du réchauffement climatique,
@@ -85,7 +115,7 @@
       </section>
 
       <section>
-        <h2>D'où viennent les journées&nbsp;?</h2>
+        <h2 id="journees">D'où viennent les journées&nbsp;?</h2>
 
         <p>
           <strong>De 1970 à 2025, la météo passée</strong> vient de la
@@ -105,9 +135,11 @@
           de modèles du programme CORDEX&nbsp;: le modèle global {{driving}} fixe
           l'état de l'atmosphère à grande échelle, le modèle régional {{regional}}
           ({{institute}}) le détaille sur l'Europe à 12&nbsp;km. Le scénario d'émissions
-          est le {{scenario}}{{scenario_level}}. Ces journées ne
-          sont pas des prévisions&nbsp;: ce sont des journées plausibles dans le
-          climat de leur époque.
+          est le {{scenario}}{{scenario_level}}&nbsp;; pour les climats les plus
+          chauds, la même simulation avec des émissions très élevées est aussi
+          utilisée (voir «&nbsp;Le futur par niveau de réchauffement&nbsp;»). Ces journées ne sont pas des
+          prévisions&nbsp;: ce sont des journées plausibles dans le climat de
+          leur époque.
         </p>
 
         <p>
@@ -117,7 +149,7 @@
           souvient.
         </p>
 
-        <h3>Les climats de Köppen-Geiger&nbsp;: attendus et obtenus</h3>
+        <h3 id="koppen">Les climats de Köppen-Geiger&nbsp;: attendus et obtenus</h3>
 
         <p>
           La classification de Köppen-Geiger range les climats en une
@@ -181,7 +213,100 @@
       </section>
 
       <section>
-        <h2>La correction du modèle</h2>
+        <h2 id="niveaux">Le futur par niveau de réchauffement</h2>
+
+        <p>
+          Une saison du futur ne se choisit pas par sa date, mais par le
+          réchauffement du monde par rapport à 1850-1900&nbsp;: le climat
+          actuel (proche de +1,5&nbsp;°C), puis +2, +2,5, +3, +3,5 et
+          +4&nbsp;°C. La date à laquelle le monde atteint un réchauffement
+          dépend des émissions à venir&nbsp;; le climat d'un monde à
+          +3&nbsp;°C, lui, ne dépend guère du chemin pris pour y arriver.
+        </p>
+
+        <p>
+          <strong>Quelles années&nbsp;?</strong> L'Europe se réchauffe plus
+          vite que le monde&nbsp;: d'après la médiane des modèles climatiques
+          de l'Atlas du GIEC, elle est vers +2,8&nbsp;°C quand le monde atteint
+          +2&nbsp;°C. Pour chaque niveau, le site retient les années de la
+          simulation où le réchauffement de l'Europe, lissé sur 21 ans, est
+          proche de cette valeur&nbsp;; chaque année appartient à un seul
+          niveau. La température propre de l'année n'intervient pas&nbsp;: un
+          niveau garde ses étés frais et ses étés chauds. Le climat actuel est
+          celui observé en Europe sur 2016-2025. Les années viennent de deux
+          scénarios d'émissions du même couple de modèles, élevées et très
+          élevées&nbsp;; +4&nbsp;°C n'est atteint qu'avec des émissions très
+          élevées.
+        </p>
+
+        <figure class="doc-figure">
+          <a href="/static/img/doc_paquets.webp">
+            <img
+              src="/static/img/doc_paquets.webp"
+              width="1500"
+              height="810"
+              loading="lazy"
+              alt="Nuages de points, un par niveau, de gauche à droite&nbsp;: le passé observé de 1976 à 2025 sans la tendance, le climat actuel, puis un monde à +2, +2,5, +3, +3,5 et +4&nbsp;°C. Chaque point est la température moyenne d'une année en Europe. Les nuages montent de 0,4 à 0,9&nbsp;°C d'un niveau au suivant, et chacun s'étale sur 1 à 2&nbsp;°C, si bien que les années les plus fraîches d'un niveau rejoignent les plus chaudes du précédent."
+            />
+          </a>
+          <figcaption>
+            Chaque point est une année servie par le site&nbsp;: sa température
+            moyenne en Europe, par rapport à 1850-1900. Trait noir&nbsp;: la
+            moyenne du niveau&nbsp;; zone grise&nbsp;: plus ou moins un écart
+            type&nbsp;; tirets bleus&nbsp;: le réchauffement de l'Europe quand
+            le monde atteint ce niveau (pour le climat actuel, l'observé de
+            2016-2025). À gauche, les années observées de 1976 à 2025, sans le
+            réchauffement survenu pendant la période&nbsp;: elles varient
+            autant d'une année à l'autre que celles d'un niveau. Cliquer pour
+            agrandir.
+          </figcaption>
+        </figure>
+
+        <p>
+          <strong>Quelle date&nbsp;?</strong> La date annoncée est la première
+          année où la médiane des modèles atteint ce réchauffement mondial avec
+          des émissions élevées, arrondie à la décennie&nbsp;: vers 2050 pour
+          +2&nbsp;°C, 2060 pour +2,5&nbsp;°C, 2070 pour +3&nbsp;°C, 2080 pour
+          +3,5&nbsp;°C, 2090 pour +4&nbsp;°C. Avec des émissions plus faibles,
+          ces niveaux arrivent plus tard, ou pas avant 2100. La trajectoire des
+          politiques climatiques actuelles se situe entre les émissions
+          intermédiaires et élevées.
+        </p>
+
+        <figure class="doc-figure">
+          <a href="/static/img/doc_trajectoires.webp">
+            <img
+              src="/static/img/doc_trajectoires.webp"
+              width="1575"
+              height="780"
+              loading="lazy"
+              alt="Deux graphiques côte à côte, de 1950 à 2100, réchauffement par rapport à 1850-1900. À gauche l'Europe, à droite le monde, pour quatre scénarios d'émissions (faibles, intermédiaires, élevées, très élevées), avec la courbe observée en Europe. En 2100, l'Europe se réchauffe d'environ 2,5&nbsp;°C avec des émissions faibles et de 6&nbsp;°C avec des émissions très élevées&nbsp;; le monde de 2 à 5&nbsp;°C. Des lignes repèrent +1,5 à +4&nbsp;°C sur le graphique du monde&nbsp;; chaque courbe les franchit à une date différente."
+            />
+          </a>
+          <figcaption>
+            Réchauffement de l'Europe (à gauche) et du monde (à droite), en
+            moyenne sur 20 ans, selon les émissions&nbsp;: médiane des modèles
+            climatiques de l'Atlas du GIEC et fourchette où se trouvent deux
+            modèles sur trois. Les pointillés du monde sont les niveaux du
+            site&nbsp;: chaque scénario les franchit à sa propre date. Le
+            losange violet est le réchauffement mondial attendu en 2100 avec
+            les politiques en place fin 2020, selon le GIEC (3,2&nbsp;°C,
+            de 2,2 à 3,5&nbsp;°C)&nbsp;; pour l'Europe, il est converti par la
+            relation entre l'Europe et le monde dans les modèles. Cliquer pour
+            agrandir.
+          </figcaption>
+        </figure>
+
+        <p>
+          <strong>Et l'année de la simulation&nbsp;?</strong> Elle n'est pas
+          une date du futur&nbsp;: elle n'apparaît que dans «&nbsp;D'où
+          viennent ces journées&nbsp;», sous les journées, et dans l'adresse de
+          la page avec son scénario, pour retrouver ou partager la même saison.
+        </p>
+      </section>
+
+      <section>
+        <h2 id="correction">La correction du modèle</h2>
 
         <p>
           Un modèle climatique a ses biais&nbsp;: un peu trop froid ici, trop
@@ -206,7 +331,7 @@
       </section>
 
       <section>
-        <h2>Ce qu'affiche une journée</h2>
+        <h2 id="journee">Ce qu'affiche une journée</h2>
 
         <ul class="rules">
           <li>
@@ -246,7 +371,7 @@
       </section>
 
       <section>
-        <h2>La comparaison aux normales</h2>
+        <h2 id="normales">La comparaison aux normales</h2>
 
         <p>
           Une normale de saison est la valeur habituelle d'une date en un lieu.
@@ -316,7 +441,7 @@
       </section>
 
       <section>
-        <h2>Les limites</h2>
+        <h2 id="limites">Les limites</h2>
 
         <ul class="rules">
           <li>
@@ -327,10 +452,12 @@
             représentés.
           </li>
           <li>
-            <strong>Un seul modèle et un seul scénario.</strong> Une autre
-            simulation donnerait une autre suite de journées, et un autre
-            scénario un autre rythme de réchauffement. Une saison affichée est
-            un tirage possible, pas une valeur attendue.
+            <strong>Un seul modèle.</strong> Une autre simulation donnerait
+            une autre suite de journées. Les niveaux de réchauffement réunissent
+            les années de deux scénarios d'émissions de ce modèle, et ce modèle
+            se réchauffe moins que la plupart des autres&nbsp;: il n'atteint pas
+            plus de +4&nbsp;°C. Une saison affichée est un tirage possible, pas
+            une valeur attendue.
           </li>
           <li>
             <strong>Les cumuls de pluie sont exploitables, les intensités
@@ -412,7 +539,7 @@
       </section>
 
       <section class="credits">
-        <h2>Sources et crédits</h2>
+        <h2 id="sources">Sources et crédits</h2>
 
         <dl class="pairs">
           <dt>Réanalyse</dt>
@@ -437,6 +564,17 @@
             CORDEX {{domain}}&nbsp;: <span class="mono">{{driving_id}}</span>
             ({{member}}) et <span class="mono">{{regional_id}}</span>, historique puis
             {{scenario}}, via {{provider}}
+          </dd>
+
+          <dt>Niveaux de réchauffement</dt>
+          <dd>
+            Atlas du GIEC (AR6, groupe I), modèles CMIP6 moyennés sur les
+            régions de référence&nbsp;: Iturbide, M. et al., 2020&nbsp;: An
+            update of IPCC climate reference regions for subcontinental analysis
+            of climate model data: definition and aggregated datasets,
+            <i>Earth System Science Data</i>, 12, 2959-2970,
+            <a href="https://doi.org/10.5194/essd-12-2959-2020">doi:10.5194/essd-12-2959-2020</a>&nbsp;;
+            données&nbsp;: <a href="https://github.com/IPCC-WG1/Atlas">github.com/IPCC-WG1/Atlas</a>
           </dd>
 
           <dt>Climats de Köppen-Geiger</dt>

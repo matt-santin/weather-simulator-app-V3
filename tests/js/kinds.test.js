@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
-  DRAWN, KINDS, anyYearOf, dayOf, draw, drawAnother, epochLabel, extraLabels, extrasOf, kindChoices, kindLabels, kindsOf, record,
+  DRAWN, KINDS, anyYearOf, dayOf, draw, drawAnother, epochLabel, extraLabels, extrasOf, kindChoices, kindLabels, kindsOf, levelYears, record,
 } from "../../web/static/js/kinds.js";
 import { texts } from "../../web/static/js/i18n.js";
 
@@ -60,8 +60,21 @@ describe("extrasOf", () => {
 
 describe("epochLabel", () => {
   it("writes the name and the years", () => {
-    assert.equal(epochLabel({ id: "old", first: 1970, last: 2010 }), "Ancien climat (1970-2010)");
-    assert.equal(epochLabel({ id: "future", first: 2051, last: 2100 }), "Climat futur (2051-2100)");
+    assert.equal(epochLabel({ id: "old", first: 1970, last: 2010 }), "Climat passé (1970-2010)");
+  });
+  it("names a level by its global warming only, never by a year", () => {
+    assert.equal(epochLabel({ id: "p3", world: 3, tracc: 2100 }), "Monde à +3 °C");
+    assert.equal(epochLabel({ id: "p2", world: 2, tracc: 2050 }), "Monde à +2 °C");
+    assert.equal(epochLabel({ id: "actuel", world: 1.5, tracc: null }), "Climat actuel");
+  });
+});
+
+describe("levelYears", () => {
+  const data = { dates: { p2: { ssp245: 2048, ssp370: 2046, ssp585: 2039 }, p4: { ssp245: null, ssp370: 2092, ssp585: 2079 } } };
+  it("reads the years the world reaches a level, by scenario", () => {
+    assert.deepEqual(levelYears(data, "p2"), { ssp245: 2048, ssp370: 2046, ssp585: 2039 });
+    assert.equal(levelYears(data, "actuel"), null);
+    assert.equal(levelYears(null, "p2"), null);
   });
 });
 
@@ -70,6 +83,8 @@ describe("anyYearOf", () => {
     const years = [1994, 1995, 1996, 1997, 2027, 2028];
     assert.equal(anyYearOf({ first: 1996, last: 2025 }, years), 1996);
     assert.equal(anyYearOf({ first: 2027, last: 2056 }, years), 2027);
+    assert.equal(anyYearOf({ first: 1995, last: 2028, years: [1995, 2028] }, years), 1995);
+    assert.equal(anyYearOf({ first: 1996, last: 2028, years: [1999, 2028] }, years), 2028);
     assert.equal(anyYearOf({ first: 2071, last: 2100 }, years), null);
   });
 });
@@ -137,5 +152,35 @@ describe("another year of the same kind", () => {
     assert.equal(drawAnother(ranked, "record", 2022), null);
     assert.equal(drawAnother(ranked, "hottestDay", 2022), null);
     assert.deepEqual(DRAWN, ["cool", "normal", "warm"]);
+  });
+});
+
+describe("levelBrief", () => {
+  const brief = texts.form.levelBrief;
+  it("dates a level by high emissions, rounded to the decade", () => {
+    assert.equal(brief("p2", { ssp245: 2048, ssp370: 2046, ssp585: 2039 }), "Avec des émissions élevées, le monde atteint ce niveau vers 2050.");
+    assert.equal(brief("p4", { ssp245: null, ssp370: 2092, ssp585: 2079 }), "Avec des émissions élevées, le monde atteint ce niveau vers 2090.");
+  });
+  it("falls back on very high emissions, and says so", () => {
+    assert.equal(brief("p4", { ssp245: null, ssp370: null, ssp585: 2079 }), "Avec des émissions très élevées, le monde atteint ce niveau vers 2080.");
+  });
+  it("names the present climate by its observed years", () => {
+    assert.match(brief("actuel", null), /2016-2025/);
+  });
+});
+
+describe("the sentence of a season of a level", () => {
+  const w = texts.summary;
+  it("dates the level to the decade, under high emissions without saying so", () => {
+    const when = w.levelWhen("p3", { ssp245: 2095, ssp370: 2072, ssp585: 2060 });
+    assert.equal(w.levelDrawn("hiver", "Doux", "p3", when), "Un hiver doux tiré au hasard dans un monde à +3 °C, atteint aux alentours de 2070.");
+    assert.equal(w.levelOnly("p2", w.levelWhen("p2", { ssp370: 2046 })), "Un monde à +2 °C, atteint aux alentours de 2050.");
+  });
+  it("names very high emissions only when they date it", () => {
+    assert.equal(w.levelWhen("p4", { ssp370: null, ssp585: 2079 }), ", atteint aux alentours de 2080 avec des émissions très élevées");
+  });
+  it("says no date before the data comes, and the observed years for today", () => {
+    assert.equal(w.levelOnly("p3", w.levelWhen("p3", null)), "Un monde à +3 °C.");
+    assert.equal(w.levelOnly("actuel", w.levelWhen("actuel", null)), "Le climat actuel, celui de l'Europe en 2016-2025.");
   });
 });

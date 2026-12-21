@@ -64,6 +64,14 @@ from src.app.domain import altitude, thresholds
 from src.config import DATA
 
 STORE = Path(os.environ.get("WSA_STORE", DATA / "serve" / "point.zarr"))
+# The same run under SSP5-8.5, 2015-2100, for the warming levels (12/12/2026):
+# a store of its own (src.store.build with WSA_MODEL=mpi585, WSA_STORE,
+# WSA_FIRST_YEAR=2015), served SHIFT years later, 2415-2500. The Gregorian
+# calendar repeats every 400 years (leap years and weekdays alike), so a day of
+# SSP5-8.5 has a date of its own and every page reads it as any other; the pages
+# write the year of the simulation and the scenario instead of that date.
+STORE585 = Path(os.environ.get("WSA_STORE585", DATA / "niveaux" / "point585.zarr"))
+SHIFT = 400
 
 # Stored name to the field of the daily record.
 FIELDS = {
@@ -80,9 +88,8 @@ FIELDS = {
 # radiation of the soil water balance (src.app.api.soil). Never in a daily record.
 EXTRAS = ("rsds",)
 
-EPOCH = date(1970, 1, 1)
 TEMPERATURES = ("tasmax", "tasmin", "tas")
-FINE = {"era5": "era5land", "cordex": "cordex010"}
+FINE = {"era5": "era5land", "cordex": "cordex010", "cordex585": "cordex585_010"}
 FINE_RADIUS = 0.1  # degrees, in latitude and in longitude
 # Whole series kept in memory, in the store's 16-bit integers: 131 years weigh
 # 96 kB, a place read on both grids and both periods 20 series, so about 25 MB
@@ -95,14 +102,23 @@ class Period:
     source: str
     start: date
     end: date
+    shift: int = 0  # years between the dates served and those of the simulation
 
     def holds(self, start: date, end: date) -> bool:
         return self.start <= start and end <= self.end
 
 
+def simulated(source: str) -> bool:
+    """Whether a source (or its 0.1 deg group) is the simulation: cordex, cordex585."""
+    return source.startswith("cordex")
+
+
 PERIODS = (
     Period("era5", date(1970, 1, 1), date(2025, 12, 31)),
     Period("cordex", date(2027, 1, 1), date(2100, 12, 31)),
+    # Served once its store exists: SSP5-8.5, 2027-2100 as 2427-2500.
+    *((Period("cordex585", date(2027 + SHIFT, 1, 1), date(2100 + SHIFT, 12, 31), SHIFT),)
+      if (STORE585 / "zarr.json").exists() else ()),
 )
 
 
@@ -175,17 +191,23 @@ class Store:
         self._kept: OrderedDict[tuple, np.ndarray] = OrderedDict()
         self._lock = threading.Lock()
         self.first: dict[str, date] = {}
+        other = zarr.open_group(STORE585, mode="r") if any(p.shift for p in PERIODS) else None
         for period in PERIODS:
-            self._open(root, path, period.source, FIELDS, period)
+            where, at = (other, STORE585) if period.shift else (root, path)
+            self._open(where, at, period.source, FIELDS, period)
         self.fine = "domain010" in root
         if self.fine:
             self.latitude010 = root["latitude010"][:]
             self.longitude010 = root["longitude010"][:]
             self.domain010 = root["domain010"][:].astype(bool)
             for period in PERIODS:
-                self._open(root, path, FINE[period.source], TEMPERATURES, period)
+                where, at = (other, STORE585) if period.shift else (root, path)
+                self._open(where, at, FINE[period.source], TEMPERATURES, period)
         self.built = max(a.attrs["built"] for g in self.arrays.values() for a in g.values())
         self.simulation = self._simulation(path)
+        # The scenario of each simulated period, as its arrays name it: "SSP3-7.0", "SSP5-8.5".
+        self.scenarios = {p.source: self.arrays[p.source]["tasmax"].attrs["simulation"]["scenario"]
+                          for p in PERIODS if simulated(p.source)}
         self.references = self._references(path)
         self.masks = {fine: root[key][:].astype(bool) for fine, key in ((False, "eobs"), (True, "eobs010"))
                       if key in root}
@@ -197,7 +219,8 @@ class Store:
                 raise RuntimeError(f"{path}: {source}/{name} vient de {ref.name}, sans masque des mailles")
 
     def _open(self, root, path, source, names, period: Period) -> None:
-        group = root[source]
+        # A shifted period's groups keep the names of the main store (cordex, cordex010).
+        group = root[{"cordex585": "cordex", "cordex585_010": "cordex010"}.get(source, source)]
         arrays = {}
         # An optional array is taken once finished: one being built is left out.
         extras = [n for n in EXTRAS if names is FIELDS and n in group and "built" in group[n].attrs]
@@ -211,10 +234,16 @@ class Store:
             self.packing[source, name] = (arr.attrs["scale_factor"], arr.attrs["_FillValue"])
         self.arrays[source] = arrays
         time = group["time"]
-        if time.attrs["units"] != "days since 1970-01-01 00:00:00":
-            raise RuntimeError(f"{path}: {source}/time, unite {time.attrs['units']}")
-        self.first[source] = EPOCH + timedelta(days=int(time[0]))
-        last = EPOCH + timedelta(days=int(time[-1]))
+        # Days since a midnight origin: 1970-01-01 in the main store, 2015-01-01 in a shifted one.
+        units = time.attrs["units"]
+        if not (units.startswith("days since ") and units.endswith(" 00:00:00")):
+            raise RuntimeError(f"{path}: {source}/time, unite {units}")
+        origin = date.fromisoformat(units[len("days since "):-len(" 00:00:00")])
+        first = origin + timedelta(days=int(time[0]))
+        last = origin + timedelta(days=int(time[-1]))
+        if period.shift:
+            first, last = (d.replace(year=d.year + period.shift) for d in (first, last))
+        self.first[source] = first
         if self.first[source] > period.start or last < period.end:
             raise RuntimeError(f"{path}: {source} couvre {self.first[source]}..{last}, "
                                f"la periode servie est {period.start}..{period.end}")

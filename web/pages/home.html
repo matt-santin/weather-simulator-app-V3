@@ -156,6 +156,8 @@
              only: the results page says them and offers another draw. -->
         <input type="hidden" id="type-tire" name="type" disabled />
         <input type="hidden" id="epoque-tiree" name="epoque" disabled />
+        <!-- The scenario of a season drawn at shifted dates (links.js, SHIFTS). -->
+        <input type="hidden" id="scenario-tire" name="scenario" disabled />
 
         <!--
           Neither select carries a `name`, so neither is submitted. Both lists
@@ -179,16 +181,38 @@
           the place.
         -->
         <div id="panel-kind" class="kind-panel" hidden>
+          <!-- The climate first, the whole width, its dates under it; then the
+               season and the kind side by side (20/12/2026). -->
           <div class="dates kinds">
-            <p class="field">
+            <!-- The climate, a slider of warming levels (20/12/2026): its name
+                 above the track, the world warming of each notch under it. -->
+            <div class="field epoch">
+              <span class="label-row">
+                <label for="epoque" data-text="form.epoch"></label>
+              </span>
+              <output id="epoque-nom" for="epoque" class="epoch-name"></output>
+              <input type="range" id="epoque" min="0" max="0" step="1" value="0" />
+              <span id="epoque-crans" class="epoch-ticks"></span>
+            </div>
+            <!-- Beside the climate: when the world reaches it, and the detail
+                 behind a "?" (home.js, sayWhen; 20/12/2026). -->
+            <div id="epoch-when" class="epoch-when" hidden>
+              <span id="epoch-when-text" aria-live="polite"></span>
+              <button
+                type="button"
+                class="hint"
+                data-hint
+                aria-expanded="false"
+                aria-controls="epoch-note"
+                data-attr-aria-label="form.epochHint"
+              >?</button>
+              <p id="epoch-note" class="hint-text" role="tooltip" hidden></p>
+            </div>
+            <p class="field season-field">
               <label for="saison-type" data-text="form.season"></label>
               <select id="saison-type"></select>
             </p>
-            <p class="field epoch">
-              <label for="epoque" data-text="form.epoch"></label>
-              <select id="epoque"></select>
-            </p>
-            <p class="field">
+            <p class="field kind-field">
               <span class="label-row">
                 <!-- "Un été plutôt…": follows the season (home.js, fillKinds). -->
                 <label for="type"></label>
@@ -227,12 +251,12 @@
     -->
     <footer class="banner">
       <!-- What a search gives, one click away: a visitor who has not yet typed
-           a place sees the page the form leads to. Paris, summer 2075: two heat
-           waves above 40 °C a month apart (26 July, 24 August), and not the
-           warmest summer of the simulation on average (6th of 74). -->
+           a place sees the page the form leads to. A warm summer in Paris in a
+           world at +3 °C (12/12/2026): year 2085 of the simulation, one of the
+           two warm summers of the level there. -->
       <p class="doc-link example-link">
         <a
-          href="/resultats?lieu=Paris&amp;lat=48.85341&amp;lon=2.3488&amp;debut=2075-06-21&amp;fin=2075-09-20"
+          href="/resultats?lieu=Paris&amp;lat=48.85341&amp;lon=2.3488&amp;debut=2085-06-21&amp;fin=2085-09-20&amp;type=warm&amp;epoque=p3"
           data-text="home.example"
         ></a>
       </p>

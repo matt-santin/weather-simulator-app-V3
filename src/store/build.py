@@ -6,7 +6,12 @@
     python -m src.store.build era5land tasmax tasmin tas
 
 Run from the repo root, with the external drive plugged in. WSA_MODEL picks the
-CORDEX run (src.correction.models, MPI / ICON by default). The temperatures are
+CORDEX run (src.correction.models, MPI / ICON by default). WSA_STORE builds
+another store than data/serve/point.zarr, WSA_FIRST_YEAR starts the CORDEX
+groups later than 1970: the SSP5-8.5 store of the warming levels,
+
+    WSA_MODEL=mpi585 WSA_STORE=data/niveaux/point585.zarr WSA_FIRST_YEAR=2015 \
+        python -m src.store.build cordex tasmax ... The temperatures are
 those of E-OBS in the past and calibrated on E-OBS in the future
 (src.correction.reference; ERA5-Land or ERA5 where E-OBS lacks). The yearly
 files stay the reference, on two grids:
@@ -52,6 +57,7 @@ the CORDEX arrays do not all describe the same run.
 """
 
 import logging
+import os
 import shutil
 import sys
 import time
@@ -67,13 +73,15 @@ import zarr
 from zarr.codecs import BloscCodec
 from zarr.codecs.numcodecs import Delta
 
+from pathlib import Path
+
 from src.config import ARCHIVE, DATA
 from src.correction import qdm010
 from src.correction.models import MODEL
 from src.correction.qdm import ERA5_DAILY, TEMPS, YEARS, out
 from src.correction.remap import yearly
 
-STORE = DATA / "serve" / "point.zarr"
+STORE = Path(os.environ.get("WSA_STORE", DATA / "serve" / "point.zarr"))
 CHUNK = 2   # cells per chunk, in latitude and longitude
 SHARD = 20  # cells per shard, idem
 BAND = 2 * SHARD  # latitudes read at a time
@@ -160,15 +168,18 @@ class Source:
     simulated: bool = False  # CORDEX: the run's description goes with the data
 
 
+# The years of the CORDEX groups (WSA_FIRST_YEAR); the grid is still read from YEARS[0].
+SIM_YEARS = range(int(os.environ.get("WSA_FIRST_YEAR", YEARS[0])), YEARS[-1] + 1)
+
 SOURCES = {
-    "cordex": Source(YEARS, lambda n, y: out(n) / yearly(n, y),
+    "cordex": Source(SIM_YEARS, lambda n, y: out(n) / yearly(n, y),
                      lambda n: n, lambda n: VARS[n].convert, simulated=True),
     "era5": Source(range(1970, 2026),
                    lambda n, y: eobs_file(False, n, y) if eobs(n)
                    else ERA5_DAILY / f"{VARS[n].era5}_ERA5_day_{y}0101-{y}1231.nc",
                    lambda n: n if eobs(n) else VARS[n].era5,
                    lambda n: kelvin if eobs(n) else VARS[n].from_era5),
-    "cordex010": Source(YEARS, lambda n, y: qdm010.OUT / yearly(n, y),
+    "cordex010": Source(SIM_YEARS, lambda n, y: qdm010.OUT / yearly(n, y),
                         lambda n: n, lambda n: kelvin, fine=True, simulated=True),
     "era5land": Source(range(1970, 2026),
                        lambda n, y: eobs_file(True, n, y) if eobs(n) else qdm010.land_file(LAND_FIELD[n], y),

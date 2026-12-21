@@ -35,7 +35,8 @@ export function count(value) {
 }
 
 /** The heading: "Été 2063 à Lyon", "Hiver 2080-2081 à Grenoble". */
-export function heading(season, start, end, place) {
+export function heading(season, start, end, place, level = null) {
+  if (level) return texts.summary.levelHeading(texts.season[season] ?? "", texts.summary.levelNames[level] ?? level, place);
   const first = start.slice(0, 4);
   const last = end.slice(0, 4);
   const years = first === last ? first : `${first}-${last}`;
@@ -44,12 +45,12 @@ export function heading(season, start, end, place) {
 
 /**
  * Where the dates shown stand among the observed years, in a sentence, from the
- * `rank` of /api/summary: "Plus chaud que les 56 étés observés de 1970 à 2025.",
- * "Seuls 2 étés observés de 1970 à 2025 ont été plus chauds : 2003, 2022.",
- * "Plus frais que 41 des 56 étés observés de 1970 à 2025." The warm side is told
- * while fewer than half of the observed years were warmer, the cool one after.
+ * `rank` of /api/summary, only when the season is among the three warmest or
+ * the three coolest (20/12/2026: "plus frais que 37 des 54" said little): "Plus
+ * chaud que les 56 étés observés de 1970 à 2025.", "Seuls 2 étés observés de
+ * 1970 à 2025 ont été plus chauds : 2003, 2022.", and the same on the cool side.
  * `observed` says the season shown is itself one of the observed years: the
- * others are then "les autres". Empty without a rank.
+ * others are then "les autres". Empty otherwise, and without a rank.
  */
 export function standing(rank, season, observed = false) {
   const words = texts.summary;
@@ -58,16 +59,20 @@ export function standing(rank, season, observed = false) {
   const [singular, plural] = names;
   const span = words.rankSpan(rank.first, rank.last);
   const { total, warmer } = rank;
+  // A server of before 20/12/2026 sends no cooler count: the ties count as cooler.
+  const cooler = rank.cooler ?? total - warmer;
+  const coolerYears = rank.cooler_years ?? [];
   if (warmer === 0) return words.rankAll(words.warm[season], total, plural, span, observed);
-  if (warmer === total) return words.rankAll(words.cool[season], total, plural, span, observed);
-  if (warmer <= rank.warmer_years.length) {
-    return words.rankFew(
-      warmer, singular, plural, words.warm[season], words.warmPlural[season], span,
-      rank.warmer_years.join(", "),
-    );
+  if (cooler === 0) return words.rankAll(words.cool[season], total, plural, span, observed);
+  if (warmer <= 2 && warmer <= rank.warmer_years.length) {
+    return words.rankFew(warmer, singular, plural, words.warm[season], words.warmPlural[season], span,
+      rank.warmer_years.join(", "));
   }
-  if (warmer * 2 < total) return words.rankMost(words.warm[season], total - warmer, total, plural, span, observed);
-  return words.rankMost(words.cool[season], warmer, total, plural, span, observed);
+  if (cooler <= 2 && cooler <= coolerYears.length) {
+    return words.rankFew(cooler, singular, plural, words.cool[season], words.coolPlural[season], span,
+      coolerYears.join(", "));
+  }
+  return "";
 }
 
 /**

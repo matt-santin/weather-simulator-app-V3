@@ -20,10 +20,12 @@ src.store.soil.
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 import sys
 import time
 from datetime import date
+from pathlib import Path
 
 import numpy as np
 import zarr
@@ -38,6 +40,9 @@ NORMAL_SOURCE = "era5"
 HALF_WINDOW = 15  # days on each side of the day of the year
 FILL = -128
 DAYS_AT_ONCE = 4096
+# The store holding the ERA5 soil of the normal: another one than STORE when
+# STORE is the SSP5-8.5 map store (WSA_MAP_STORE).
+NORMAL_STORE = Path(os.environ.get("WSA_NORMAL_STORE", STORE))
 
 log = logging.getLogger("anomaly")
 log.setLevel(logging.INFO)
@@ -89,7 +94,7 @@ def departure(values: np.ndarray, first: date, fill: int, base: np.ndarray) -> n
 def build() -> None:
     t0 = time.time()
     root = zarr.open_group(STORE, mode="a")
-    reference = root[NORMAL_SOURCE][SOIL]
+    reference = zarr.open_group(NORMAL_STORE, mode="r")[NORMAL_SOURCE][SOIL]
     ny, nx = reference.shape[1:]
     qy, qx = reference.chunks[1:]
     out = {}
