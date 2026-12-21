@@ -1347,10 +1347,21 @@ select:focus {
   grid-column: 1 / -1;
 }
 
-/* Seven notches in the narrow column of the map: smaller labels, so that "Passé" and "+1,5" do not meet. */
-.maps-epoch .epoch-tick {
+/* Nine notches in the narrow column of the map (21/12/2026: Passé, 2030 to 2090,
+   Après): the labels slanted, each hanging down to the left from its stop. */
+.maps-epoch .epoch-ticks {
+  height: 2.4rem;
+}
+
+.maps-epoch .epoch-tick,
+.maps-epoch .epoch-tick:first-child,
+.maps-epoch .epoch-tick:last-child {
   padding: 0;
-  font-size: 0.64rem;
+  font-size: 0.68rem;
+  transform: none;
+  translate: -100% 0;
+  rotate: -40deg;
+  transform-origin: 100% 0;
 }
 
 .epoch-ticks {
