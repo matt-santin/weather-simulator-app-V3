@@ -46,7 +46,7 @@ import {
   climatesHref, elevationOf, insideMap, MAP_LATITUDE, publicQuery, publicYear, resultsHref, servedQuery, servedYear,
 } from "./links.js";
 import { fillNav } from "./nav.js";
-import { epochLabel, isLevel } from "./kinds.js";
+import { epochLabel, isLevel, warmingTrack } from "./kinds.js";
 import { rangeOf } from "./season.js";
 
 /** Europe is northern: the seasons are read at this latitude. */
@@ -56,7 +56,7 @@ const CLICK = 5;
 /** Country names in French, from their ISO codes (GeoNames gives codes). */
 const COUNTRIES = new Intl.DisplayNames(["fr"], { type: "region" });
 const SEASONS = ["spring", "summer", "autumn", "winter"];
-const DEFAULT = { variable: "tasmax", season: "summer", year: 2085, epoch: "p3" };
+const DEFAULT = { variable: "tasmax", season: "summer", year: 2085, epoch: "d2080" };
 const PAST = "passe";
 const SPEEDS = [1, 3, 8];
 
@@ -298,8 +298,9 @@ function fillPeriod({ season, year, epoch }) {
   const past = observed();
   epochs = [
     { id: PAST, name: texts.maps.epochPast(past.first, past.last), notch: texts.maps.pastNotch },
-    ...levels.map((e) => ({ id: e.id, name: epochLabel(e), notch: texts.form.notch(e.world) })),
+    ...levels.map((e) => ({ id: e.id, name: epochLabel(e), notch: texts.form.notch(e) })),
   ];
+  epochField.style.setProperty("--warming", warmingTrack(levels, ["#8d93a0"]));
   epochField.max = String(epochs.length - 1);
   epochTicks.style.setProperty("--notches", String(epochs.length));
   epochTicks.replaceChildren(...epochs.map((e, k) => {
@@ -316,15 +317,19 @@ function fillPeriod({ season, year, epoch }) {
     });
     return tick;
   }));
-  // The level of the URL; else the past for an observed year, the level that
-  // holds the year, or the default.
+  // The climate of the URL; else the past for an observed year, the decade
+  // where the year weighs most, or the default.
   const named = levels.find((e) => e.id === epoch);
-  const holding = levels.find((e) => e.years.includes(year));
+  const weight = (e) => e.weights?.[year] ?? (e.years.includes(year) ? 1e-9 : 0);
+  const holding = levels.filter((e) => weight(e) > 0).sort((a, b) => weight(b) - weight(a))[0];
   setEpoch(named?.id ?? (year >= past.first && year <= past.last ? PAST : holding?.id ?? DEFAULT.epoch));
   fillYears(season, year);
 }
 
-/** The notches of the slider of the climates: the past, then the levels. */
+/** The warming levels, in the order of the groups of years of a climate. */
+const LEVEL_ORDER = ["actuel", "p2", "p25", "p3", "p35", "p4"];
+
+/** The notches of the slider of the climates: the past, then the decades and the world after. */
 let epochs = [];
 
 /** The id of the notch the slider is on. */
@@ -368,9 +373,10 @@ function periodOf(range) {
 
 /**
  * The years this season can be shown in: the observed ones, or those of the
- * level, by scenario, each named by the year of the model (20/12/2026: a level
- * is a block of years of each run). The year kept if it still can, else the
- * last observed one, or the first of the level.
+ * climate (21/12/2026: a decade holds years of several warming levels), grouped
+ * by level, each named by the year of the model and its scenario. The year kept
+ * if it still can, else the last observed one, or the year of the climate that
+ * weighs most.
  */
 function fillYears(season, wanted) {
   const level = shownLevel();
@@ -381,7 +387,8 @@ function fillYears(season, wanted) {
       const period = range && periodOf(range);
       if (period) options.push({ year, model: year - (period.shift ?? 0), scenario: period.scenario });
     }
-    options.sort((a, b) => a.scenario.localeCompare(b.scenario) || a.model - b.model);
+    options.sort((a, b) => LEVEL_ORDER.indexOf(level.levels?.[a.year]) - LEVEL_ORDER.indexOf(level.levels?.[b.year])
+      || a.scenario.localeCompare(b.scenario) || a.model - b.model);
   } else {
     const { first, last } = observed();
     for (let year = first; year <= last; year += 1) {
@@ -389,17 +396,20 @@ function fillYears(season, wanted) {
       if (range && periodOf(range)?.origin === "observed") options.push({ year });
     }
   }
-  const option = (o) => el("option", { text: String(level ? o.model : o.year), attrs: { value: String(o.year) } });
-  const scenarios = [...new Set(options.map((o) => o.scenario))];
+  const option = (o) => el("option", {
+    text: level ? texts.maps.levelYear(o.model, o.scenario) : String(o.year), attrs: { value: String(o.year) },
+  });
+  const groups = [...new Set(options.map((o) => level?.levels?.[o.year]))];
   yearField.replaceChildren(...(level
-    ? scenarios.map((scenario) => el(
+    ? groups.map((group) => el(
       "optgroup",
-      { attrs: { label: texts.maps.levelGroup(scenario) } },
-      options.filter((o) => o.scenario === scenario).map(option),
+      { attrs: { label: texts.maps.levelGroup(group) } },
+      options.filter((o) => level.levels?.[o.year] === group).map(option),
     ))
     : options.map(option)));
   const years = options.map((o) => o.year);
-  const fallback = level ? years[0] : years.at(-1);
+  const heaviest = level ? [...years].sort((a, b) => (level.weights?.[b] ?? 0) - (level.weights?.[a] ?? 0))[0] : null;
+  const fallback = level ? heaviest : years.at(-1);
   yearField.value = String(years.includes(wanted) ? wanted : fallback);
 }
 

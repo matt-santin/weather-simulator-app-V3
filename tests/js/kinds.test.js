@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
-  DRAWN, KINDS, anyYearOf, dayOf, draw, drawAnother, epochLabel, extraLabels, extrasOf, kindChoices, kindLabels, kindsOf, levelYears, record,
+  DRAWN, KINDS, anyYearOf, dayOf, draw, drawAnother, epochLabel, extraLabels, extrasOf, kindChoices, kindLabels, kindsOf, pick, record, warmingColour, warmingTrack,
 } from "../../web/static/js/kinds.js";
 import { texts } from "../../web/static/js/i18n.js";
 
@@ -63,18 +63,32 @@ describe("epochLabel", () => {
     assert.equal(epochLabel({ id: "old", first: 1970, last: 2010 }), "Climat passé (1970-2010)");
   });
   it("names a level by its global warming only, never by a year", () => {
-    assert.equal(epochLabel({ id: "p3", world: 3, tracc: 2100 }), "Monde à +3 °C");
-    assert.equal(epochLabel({ id: "p2", world: 2, tracc: 2050 }), "Monde à +2 °C");
-    assert.equal(epochLabel({ id: "actuel", world: 1.5, tracc: null }), "Climat actuel");
+    assert.equal(epochLabel({ id: "d2070", world: 2.57, tracc: null }), "Années 2070");
+    assert.equal(epochLabel({ id: "p4", world: 4.12, tracc: null }), "Le monde d'après");
   });
 });
 
-describe("levelYears", () => {
-  const data = { dates: { p2: { median: 2047, early: 2037, before2100: 0.994 } } };
-  it("reads when the world reaches a level under current policies", () => {
-    assert.deepEqual(levelYears(data, "p2"), { median: 2047, early: 2037, before2100: 0.994 });
-    assert.equal(levelYears(data, "actuel"), null);
-    assert.equal(levelYears(null, "p2"), null);
+describe("pick", () => {
+  it("draws a year by its weight, all alike without weights", () => {
+    const weights = { 2050: 0.1, 2060: 0.6, 2070: 0.3 };
+    assert.equal(pick([2050, 2060, 2070], weights, () => 0.05), 2050);
+    assert.equal(pick([2050, 2060, 2070], weights, () => 0.5), 2060);
+    assert.equal(pick([2050, 2060, 2070], weights, () => 0.75), 2070);
+    assert.equal(pick([2050, 2060, 2070], null, () => 0.5), 2060);
+    assert.equal(pick([], weights), null);
+  });
+  it("weighs the kind drawn", () => {
+    const ranked = { warm: [2080, 2090], weights: { 2080: 0.01, 2090: 0.09 } };
+    assert.equal(draw(ranked, "warm", () => 0.2), 2090);
+  });
+});
+
+describe("the colours of the warming", () => {
+  it("goes from green to dark red, and colours each notch by its warming", () => {
+    assert.equal(warmingColour(1.5), "rgb(63 155 79)");
+    assert.equal(warmingColour(5), "rgb(110 15 18)");
+    assert.equal(warmingTrack([{ world: 2.5 }, { world: 4 }], ["#8d93a0"]),
+      "linear-gradient(to right, #8d93a0 0%, rgb(240 196 25) 50%, rgb(110 15 18) 100%)");
   });
 });
 
@@ -155,54 +169,41 @@ describe("another year of the same kind", () => {
   });
 });
 
-describe("levelBrief", () => {
-  const brief = texts.form.levelBrief;
-  it("dates a level the median reaches by 2100 to 5 years, with its early year", () => {
-    assert.equal(brief("p2", { median: 2047, early: 2037, before2100: 0.994 }), "Aux alentours de 2045, possiblement dès 2035.");
-    assert.equal(brief("p3", { median: 2098, early: 2071, before2100: 0.529 }), "Aux alentours de 2100, possiblement dès 2070.");
+const DECADE = { id: "d2070", world: 2.57, low: 2.12, high: 3.06, levels: { 2075: "p25" } };
+const AFTER = { id: "p4", world: 4.12, low: 3.13, high: 5.4 };
+
+describe("the climate beside the slider", () => {
+  const form = texts.form;
+  it("names the notches by their decade", () => {
+    assert.equal(form.notch(DECADE), "2070");
+    assert.equal(form.notch(AFTER), "Après");
   });
-  it("gives the chance before 2100 when the median gets there later", () => {
-    assert.equal(brief("p35", { median: 2132, early: 2092, before2100: 0.244 }),
-      "Plutôt au siècle prochain, possiblement dès 2090 : une chance sur quatre avant 2100.");
-    assert.equal(brief("p4", { median: 2185, early: 2114, before2100: 0.083 }),
-      "Peu probable avant 2100 (moins d'une chance sur dix), possiblement dès 2115.");
+  it("writes the warming large, its range in a sentence, the method behind the ?", () => {
+    assert.equal(form.levelYear(DECADE), "+2,6 °C");
+    assert.equal(form.levelBrief(DECADE),
+      "Réchauffement mondial avec les politiques climatiques actuelles, entre +2,1 °C et +3,1 °C selon la réaction du climat.");
+    assert.match(form.levelDetail(DECADE), /années 2070.*Medium de CMIP7.*\+2,57 °C.*\+2,12 à \+3,06 °C/);
   });
-  it("names the present climate by its observed years", () => {
-    assert.match(brief("actuel", null), /2016-2025/);
+  it("says the world after levels off near +4 °C", () => {
+    assert.equal(form.levelYear(AFTER), "+4,1 °C");
+    assert.match(form.levelBrief(AFTER), /se stabilise vers \+4 °C/);
+    assert.match(form.levelDetail(AFTER), /zéro vers 2250/);
+    assert.equal(form.levelBrief(null), "");
   });
 });
 
-describe("levelYear", () => {
-  const year = texts.form.levelYear;
-  it("writes the median year to 5 years, or after 2100, or today", () => {
-    assert.equal(year("p25", { median: 2071, early: 2053, before2100: 0.836 }), "2070");
-    assert.equal(year("p35", { median: 2132, early: 2092, before2100: 0.244 }), "Après 2100");
-    assert.equal(year("actuel", null), "Aujourd'hui");
-    assert.equal(year("p2", null), "");
-  });
-});
-
-describe("levelDetail", () => {
-  it("says the scenario, the model and the years unrounded", () => {
-    const text = texts.form.levelDetail("p25", { median: 2071, early: 2053, before2100: 0.836 });
-    assert.match(text, /scénario Medium de CMIP7, modèle FaIR/);
-    assert.match(text, /en 2071 ou avant, une sur six dès 2053 ; 84 % l'atteignent avant 2100/);
-  });
-});
-
-describe("the sentence of a season of a level", () => {
+describe("the sentence of a season of a climate of the future", () => {
   const w = texts.summary;
-  it("dates the level as beside the slider", () => {
-    const when = w.levelWhen("p3", { median: 2098, early: 2071, before2100: 0.529 });
-    assert.equal(w.levelDrawn("hiver", "Doux", "p3", when), "Un hiver doux tiré au hasard dans un monde à +3 °C, atteint aux alentours de 2100.");
-    assert.equal(w.levelOnly("p2", w.levelWhen("p2", { median: 2047, early: 2037, before2100: 0.994 })), "Un monde à +2 °C, atteint aux alentours de 2045.");
+  it("names the decade and the world of the year drawn", () => {
+    const when = w.levelWhen("d2070", "p25");
+    assert.equal(w.levelDrawn("hiver", "Doux", "d2070", when),
+      "Un hiver doux tiré au hasard dans les années 2070, ici dans un monde à +2,5 °C.");
+    assert.equal(w.levelOnly("d2030", w.levelWhen("d2030", "actuel")), "Les années 2030, ici dans le climat actuel.");
+    assert.equal(w.levelFixed("Record de chaleur", w.epochOf.d2090, w.levelWhen("d2090", "p35")),
+      "Record de chaleur des années 2090, ici dans un monde à +3,5 °C.");
   });
-  it("says the next century, or unlikely before 2100, for the highest levels", () => {
-    assert.equal(w.levelWhen("p35", { median: 2132, early: 2092, before2100: 0.244 }), ", plutôt atteint au siècle prochain");
-    assert.equal(w.levelWhen("p4", { median: 2185, early: 2114, before2100: 0.083 }), ", peu probable avant 2100");
-  });
-  it("says no date before the data comes, and the observed years for today", () => {
-    assert.equal(w.levelOnly("p3", w.levelWhen("p3", null)), "Un monde à +3 °C.");
-    assert.equal(w.levelOnly("actuel", w.levelWhen("actuel", null)), "Le climat actuel, celui de l'Europe en 2016-2025.");
+  it("says nothing more for the world after, or without the level", () => {
+    assert.equal(w.levelOnly("p4", w.levelWhen("p4", "p4")), "Le monde d'après.");
+    assert.equal(w.levelWhen("d2050", undefined), "");
   });
 });

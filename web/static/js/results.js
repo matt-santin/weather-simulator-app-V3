@@ -51,7 +51,7 @@ import {
   elevationOf, insideMap, MAP_LATITUDE, mapHref, publicQuery, seasonOfDay, seasonYear, servedQuery,
 } from "./links.js";
 import { fillNav } from "./nav.js";
-import { DRAWN, dayOf, draw, drawAnother, isLevel, kindLabels, kindsOf, levelYears } from "./kinds.js";
+import { DRAWN, dayOf, draw, drawAnother, isLevel, kindLabels, kindsOf, pick } from "./kinds.js";
 import { dominantSeason, rangeOf, yearsFor } from "./season.js";
 import { content as shareCard } from "./sharecard.js";
 import { wireShare } from "./sharing.js";
@@ -169,17 +169,11 @@ function showKind(config) {
   const drawn = known && DRAWN.includes(kind);
   if (shownLevel) {
     const singular = words.seasons[season][0];
-    // One sentence (20/12/2026): its date once the chart's data is in (kinds.js, levelYears).
-    const say = (years) => {
-      const when = words.levelWhen(epoch.id, years);
-      summaryKindText.textContent = !known
-        ? words.levelOnly(epoch.id, when)
-        : drawn ? words.levelDrawn(singular, label, epoch.id, when) : words.levelFixed(label, of, when);
-    };
-    say(null);
-    trajectories()
-      .then((data) => say(levelYears(data, epoch.id)))
-      .catch(() => {});
+    // One sentence (21/12/2026): the decade, and the world of the year drawn.
+    const when = words.levelWhen(epoch.id, epoch.levels?.[Number(asked.start.slice(0, 4))]);
+    summaryKindText.textContent = !known
+      ? words.levelOnly(epoch.id, when)
+      : drawn ? words.levelDrawn(singular, label, epoch.id, when) : words.levelFixed(label, of, when);
     offerLevels(config, epoch, known ? kind : null);
   } else {
     summaryKindText.textContent = drawn
@@ -203,7 +197,7 @@ function showKind(config) {
       const answer = await seasonKinds(asked);
       const ranked = answer.epochs.find((e) => e.id === epoch.id);
       const shown = Number(asked.start.slice(0, 4));
-      const year = drawn ? drawAnother(ranked, kind, shown) : anotherOf(ranked?.years ?? [], shown);
+      const year = drawn ? drawAnother(ranked, kind, shown) : anotherOf(ranked?.years ?? [], shown, ranked?.weights);
       const range = year === null ? null : rangeOf(season, year, asked.latitude);
       if (!range) throw new Error("no other year");
       const next = new URLSearchParams(query);
@@ -241,9 +235,8 @@ let shownLevel = null;
  * run and its scenario, the SSP5-8.5 years being served 400 years later
  * (store.py, SHIFT). */
 /** A year of `years` other than `shown`, at random, or null. */
-function anotherOf(years, shown, random = Math.random) {
-  const others = years.filter((year) => year !== shown);
-  return others.length ? others[Math.floor(random() * others.length)] : null;
+function anotherOf(years, shown, weights = null, random = Math.random) {
+  return pick(years.filter((year) => year !== shown), weights, random);
 }
 
 function modelSource(config, year) {
@@ -278,7 +271,7 @@ async function drawInLevel(config, target, kind, button) {
   try {
     const answer = await seasonKinds(asked);
     const ranked = answer.epochs.find((e) => e.id === target.id);
-    const year = kind ? draw(ranked, kind) : anotherOf(ranked?.years ?? target.years, null);
+    const year = kind ? draw(ranked, kind) : anotherOf(ranked?.years ?? target.years, null, ranked?.weights ?? target.weights);
     const range = year === null ? null : rangeOf(season, year, asked.latitude);
     if (!range || refuse(range, config)) throw new Error("no season");
     const next = new URLSearchParams(query);

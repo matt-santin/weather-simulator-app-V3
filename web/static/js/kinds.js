@@ -68,7 +68,10 @@ export function epochLabel(epoch) {
   return texts.form.epochOption(label, epoch.first, epoch.last);
 }
 
-/** A warming level (src/app/levels.py), rather than a span of years. */
+/**
+ * A climate of the future (src/app/levels.py): a decade or the world after,
+ * named by its warming rather than a span of years.
+ */
 export function isLevel(epoch) {
   return epoch?.world !== null && epoch?.world !== undefined;
 }
@@ -108,27 +111,54 @@ export const DRAWN = ["cool", "normal", "warm"];
  */
 export function drawAnother(ranked, kind, shown, random = Math.random) {
   if (!DRAWN.includes(kind)) return null;
-  const others = (ranked?.[kind] ?? []).filter((year) => year !== shown);
-  if (others.length === 0) return null;
-  return others[Math.min(others.length - 1, Math.floor(random() * others.length))];
+  return pick((ranked?.[kind] ?? []).filter((year) => year !== shown), ranked?.weights, random);
+}
+
+/**
+ * One of `years` by its weight (21/12/2026: the years of a decade weigh what the
+ * world they belong to is likely), all alike without weights; null if none.
+ */
+export function pick(years, weights, random = Math.random) {
+  if (years.length === 0) return null;
+  const w = years.map((year) => (weights ? weights[year] ?? 0 : 1));
+  const total = w.reduce((a, b) => a + b, 0);
+  if (!(total > 0)) return years[Math.min(years.length - 1, Math.floor(random() * years.length))];
+  let left = random() * total;
+  for (const [k, year] of years.entries()) {
+    left -= w[k];
+    if (left < 0) return year;
+  }
+  return years.at(-1);
 }
 
 export function draw(ranked, kind, random = Math.random) {
   if (kind === "hottestDay" || kind === "coldestDay") return peakOf(ranked, kind)?.year ?? null;
   if (kind === "record") return record(ranked, 1);
   if (kind === "coldRecord") return record(ranked, -1);
-  const years = ranked?.[kind] ?? [];
-  if (years.length === 0) return null;
-  return years[Math.min(years.length - 1, Math.floor(random() * years.length))];
+  return pick(ranked?.[kind] ?? [], ranked?.weights, random);
+}
+
+// The colours of the warming (20/12/2026), by global warming: green near
+// today's +1.5 °C, yellow at +2.5, a dark red at +4.
+const WARMING = [[1.5, [63, 155, 79]], [2, [168, 194, 58]], [2.5, [240, 196, 25]], [3, [236, 138, 28]],
+  [3.5, [200, 54, 29]], [4, [110, 15, 18]]];
+
+/** The colour of a global warming, between those of WARMING. */
+export function warmingColour(world) {
+  const v = Math.min(WARMING.at(-1)[0], Math.max(WARMING[0][0], world));
+  const k = Math.max(0, WARMING.findIndex(([w]) => w >= v) - 1);
+  const [[w0, c0], [w1, c1]] = [WARMING[k], WARMING[k + 1]];
+  const t = (v - w0) / (w1 - w0);
+  return `rgb(${c0.map((c, i) => Math.round(c + t * (c1[i] - c))).join(" ")})`;
 }
 
 /**
- * When the world reaches a level under the policies in force in 2025 (21/12/2026,
- * ScenarioMIP-CMIP7 Medium, FaIR): `{ median: 2047, early: 2037, before2100: 0.994 }`,
- * the median year, the 17th percentile (null past 2500) and the share of the runs
- * there by 2100 (trajectoires.json, `dates`, figures/niveaux/cmip7_medium.py).
- * Null for a level without dates.
+ * The track of a slider of climates (21/12/2026): each notch in the colour of
+ * its median warming, so that the 2090s are orange and not the red of +4 °C.
+ * `before` colours put first (the grey of the past on the map page).
  */
-export function levelYears(data, id) {
-  return data?.dates?.[id] ?? null;
+export function warmingTrack(epochs, before = []) {
+  const colours = [...before, ...epochs.map((e) => warmingColour(e.world))];
+  const n = colours.length;
+  return `linear-gradient(to right, ${colours.map((c, k) => `${c} ${n > 1 ? (100 * k) / (n - 1) : 0}%`).join(", ")})`;
 }

@@ -110,7 +110,7 @@ CONFIG_CACHE = "no-cache"
 @lru_cache(maxsize=1)
 def _code_mark() -> str:
     """The server's own files, hashed: new code is a new answer, same store or not.
-    The tables the code reads (the warming levels, niveaux.csv) count as code."""
+    The tables the code reads (the climates of the future, decennies.csv) count as code."""
     digest = hashlib.sha1()
     root = Path(__file__).resolve().parents[1]
     for path in sorted([*root.rglob("*.py"), *root.rglob("*.csv")]):
@@ -166,8 +166,12 @@ class EpochInfo(BaseModel):
     first: int
     last: int
     years: list[int]
-    world: float | None = None  # global warming of a level, degrees above 1850-1900
+    world: float | None = None  # median global warming of a climate of the future, degrees above 1850-1900
     tracc: int | None = None  # the year the TRACC reaches the level
+    low: float | None = None  # 17th and 83rd percentiles of the global warming
+    high: float | None = None
+    weights: dict[int, float] | None = None  # weight of each year in the draw; null: equal weights
+    levels: dict[int, str] | None = None  # the warming level each year belongs to
 
 
 class SimulationInfo(BaseModel):
@@ -255,7 +259,8 @@ def config(store: StoreDep, map_store: MapStoreDep) -> Config:
         temperature_band_edges=list(thresholds.TEMPERATURE_BAND_EDGES),
         temperature_min_band_edges=list(thresholds.TEMPERATURE_MIN_BAND_EDGES),
         temperature_band_step=thresholds.TEMPERATURE_BAND_STEP_C,
-        epochs=[EpochInfo(id=e.id, first=e.first, last=e.last, years=list(e.years), world=e.world, tracc=e.tracc)
+        epochs=[EpochInfo(id=e.id, first=e.first, last=e.last, years=list(e.years), world=e.world, tracc=e.tracc,
+                          low=e.low, high=e.high, weights=e.weights, levels=e.levels)
                 for e in kinds.EPOCHS],
         epochs_default=kinds.DEFAULT,
         map_box=dict(maps.BOX) if map_store is not None else None,

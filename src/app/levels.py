@@ -1,15 +1,19 @@
-"""Warming levels: the years of the simulation that make each one.
+"""The climates of the future offered to the visitor: decades, then the world after.
 
-A level is a state of the European climate, not a date: the years of the run
-whose European level (annual mean temperature over NEU, WCE, EEU and MED,
-smoothed over 21 years) falls within 0.35 K of a target, each year going to
-the nearest target. The targets (20/12/2026, the notches of the home slider):
-the level observed in 2016-2025 ("actuel", close to a world at +1.5 °C), then
-the European warming of CMIP6 models when the world reaches +2, +2.5, +3, +3.5
-and +4 °C (IPCC AR6 Atlas, median): "p2", "p25", "p3", "p35", "p4". The table
-is written by figures/niveaux/groupes.py (niveaux.csv, next to this file). The years of
+Since 21/12/2026 (docs/plan_decennies.md) the visitor picks a decade, the 2030s
+to the 2090s, not a warming level. A season of a decade is drawn among the
+served years of the run, each with a weight that holds both the uncertain
+response of the climate and the variability from one year to the next: the
+global warming of the decade under the policies in force in 2025
+(ScenarioMIP-CMIP7 Medium, FaIR), matched to the global equivalent of each
+served year. A year can be in several decades. The last climate, "p4", the
+world after: the years of the +4 °C level, equal weights, where the Medium
+scenario carried past 2100 levels off. The table is written by
+figures/niveaux/decennies.py (decennies.csv, next to this file); the served
+years themselves by figures/niveaux/groupes.py (niveaux.csv). The years of
 SSP5-8.5 are served SHIFT years later (src.app.store): 2085 of SSP5-8.5 is the
-year 2485 of the site. They are kept only where its store is served.
+year 2485 of the site. They are kept only where its store is served; the
+weights of a climate are then summed to one again.
 """
 
 from __future__ import annotations
@@ -20,18 +24,25 @@ from pathlib import Path
 
 from src.app.store import PERIODS, SHIFT
 
-TABLE = Path(__file__).with_name("niveaux.csv")
+TABLE = Path(__file__).with_name("decennies.csv")
 # Scenario of the table to the shift of the years that serve it.
 SCENARIOS = {"ssp370": 0, **({"ssp585": SHIFT} if any(p.source == "cordex585" for p in PERIODS) else {})}
 
 
 @dataclass(frozen=True)
 class Level:
-    id: str
-    world: float  # global warming, degrees above 1850-1900
-    tracc: int | None  # the year of the French reference trajectory (TRACC), if any
-    target: float  # European warming, K above 1976-2005
+    id: str  # "d2030" ... "d2090", "p4"
+    world: float  # median global warming, degrees above 1850-1900 (mid-decade; 2300 for p4)
+    low: float  # 17th percentile
+    high: float  # 83rd percentile
     years: tuple[int, ...]  # years of the site: SSP5-8.5 ones shifted by SHIFT
+    weights: dict[int, float]  # year of the site to its weight, summing to one
+    levels: dict[int, str]  # year of the site to the warming level it belongs to (niveaux.csv)
+    tracc: int | None = None  # kept for the contract; no climate has one since 21/12/2026
+
+    @property
+    def decade(self) -> int | None:
+        return int(self.id[1:]) if self.id.startswith("d") else None
 
 
 def read(table: Path = TABLE) -> tuple[Level, ...]:
@@ -42,15 +53,19 @@ def read(table: Path = TABLE) -> tuple[Level, ...]:
                 rows.setdefault(row["id"], []).append(row)
     out = []
     for key, group in rows.items():
-        first = min(group, key=lambda r: float(r["cible"]))
+        site = {int(r["annee"]) + SCENARIOS[r["scenario"]]: r for r in group}
+        total = sum(float(r["poids"]) for r in site.values())
+        first = group[0]
         out.append(Level(
             id=key,
             world=float(first["monde"]),
-            tracc=int(first["tracc"]) if first["tracc"] else None,
-            target=float(first["cible"]),
-            years=tuple(sorted({int(r["annee"]) + SCENARIOS[r["scenario"]] for r in group})),
+            low=float(first["bas"]),
+            high=float(first["haut"]),
+            years=tuple(sorted(site)),
+            weights={y: float(r["poids"]) / total for y, r in sorted(site.items())},
+            levels={y: r["niveau"] for y, r in sorted(site.items())},
         ))
-    return tuple(sorted(out, key=lambda level: level.target))
+    return tuple(sorted(out, key=lambda level: level.decade or 10_000))
 
 
 LEVELS = read()

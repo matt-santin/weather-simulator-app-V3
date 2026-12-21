@@ -279,14 +279,20 @@ class KindsEpoch(BaseModel):
     first: int
     last: int
     years: list[int] = Field(description="the years the epoch is made of (a warming level: years of the simulation)")
-    world: float | None = Field(default=None, description="global warming of a level, degrees above 1850-1900")
+    world: float | None = Field(default=None, description="median global warming of a climate of the future, "
+                                "degrees above 1850-1900")
     tracc: int | None = Field(default=None, description="the year the TRACC reaches the level")
+    low: float | None = Field(default=None, description="17th percentile of the global warming")
+    high: float | None = Field(default=None, description="83rd percentile of the global warming")
     shift: float | None = Field(default=None, description="mean tasmax of the epoch minus that of 1976-2005, degrees")
     origin: Origin | None = Field(description="null when the epoch mixes past data and simulation")
     cool: list[int]
     normal: list[int]
     warm: list[int]
     values: dict[int, float] = Field(description="mean tasmax of each year, degrees Celsius")
+    weights: dict[int, float] | None = Field(default=None, description="weight of each year in the draw, "
+                                             "summing to one; null: equal weights")
+    levels: dict[int, str] | None = Field(default=None, description="the warming level each year belongs to")
     hottest: Peak | None = Field(default=None, description="the day of the highest tasmax")
     coldest: Peak | None = Field(default=None, description="the night of the lowest tasmin")
 

@@ -29,7 +29,7 @@ import { texts } from "./i18n.js";
 import { wireHints } from "./hint.js";
 import { elevationOf, publicQuery } from "./links.js";
 import {
-  DRAWN, anyYearOf, dayOf, draw, epochLabel, extraLabels, extrasOf, kindChoices, levelYears,
+  DRAWN, anyYearOf, dayOf, draw, epochLabel, extraLabels, extrasOf, kindChoices, warmingTrack,
 } from "./kinds.js";
 import { rotate } from "./prompt.js";
 import { rangeOf, seasonOf, yearsFor } from "./season.js";
@@ -372,8 +372,9 @@ function chosenEpoch() {
 }
 
 /**
- * The slider of the future (20/12/2026): one notch a level, the world warming
- * of each under the track, a click on it moving there.
+ * The slider of the future (21/12/2026): one notch a decade, then the world
+ * after, the decade of each under the track, a click on it moving there; the
+ * track in the colour of the warming of each notch.
  */
 function fillEpochs() {
   if (!config?.epochs) return;
@@ -381,11 +382,12 @@ function fillEpochs() {
   epochPick.max = String(levels.length - 1);
   epochPick.value = String(Math.max(0, levels.findIndex((epoch) => epoch.id === config.epochs_default)));
   epochTicks.style.setProperty("--notches", String(levels.length));
+  epochPick.style.setProperty("--warming", warmingTrack(levels));
   epochTicks.replaceChildren(
     ...levels.map((epoch, k) => {
       const tick = el("button", {
         className: "epoch-tick",
-        text: texts.form.notch(epoch.world),
+        text: texts.form.notch(epoch),
         attrs: { type: "button", tabindex: "-1", "aria-hidden": "true", style: `--k: ${k}` },
       });
       tick.addEventListener("click", () => {
@@ -399,10 +401,9 @@ function fillEpochs() {
 }
 
 /**
- * When the level chosen is reached, under the list (19/12/2026): the level is
- * named by its warming only, its dates depend on the scenario.
+ * The climate chosen, beside the slider (21/12/2026): its name over the track,
+ * its global warming large, a sentence, the method behind the "?".
  */
-let trajectory = null;
 function sayWhen() {
   const id = chosenEpoch();
   const epoch = levels.find((e) => e.id === id);
@@ -412,19 +413,11 @@ function sayWhen() {
     for (const [k, tick] of [...epochTicks.children].entries()) tick.classList.toggle("on", k === Number(epochPick.value));
   }
   if (!epochWhen) return;
-  const dates = levelYears(trajectory, id);
-  epochWhenText.textContent = texts.form.levelBrief(id, dates);
-  if (epochWhenYear) epochWhenYear.textContent = texts.form.levelYear(id, dates);
-  epochNote.textContent = texts.form.levelDetail(id, dates);
+  epochWhenText.textContent = texts.form.levelBrief(epoch);
+  if (epochWhenYear) epochWhenYear.textContent = texts.form.levelYear(epoch);
+  epochNote.textContent = texts.form.levelDetail(epoch);
   epochWhen.hidden = !epochWhenText.textContent;
 }
-fetch("/static/geo/trajectoires.json")
-  .then((response) => (response.ok ? response.json() : null))
-  .then((data) => {
-    trajectory = data;
-    sayWhen();
-  })
-  .catch(() => {});
 epochPick.addEventListener("input", sayWhen);
 
 /**

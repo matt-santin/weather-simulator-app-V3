@@ -58,7 +58,7 @@ const KINDS = {
     },
     { id: "new", values: { 2030: 28.0 } },
     {
-      id: "p3", values: { 2063: 31.2, 2085: 33.1 },
+      id: "d2090", values: { 2063: 31.2, 2085: 33.1 },
       hottest: { year: 2063, date: "2063-08-04", value: 45.6 }, coldest: null,
     },
   ],
@@ -72,13 +72,13 @@ describe("allValues", () => {
 });
 
 describe("recordPick", () => {
-  it("offers the hottest season of the warmest level", () => {
-    assert.deepEqual(recordPick(KINDS, "summer", 2030), { kind: "record", epoch: "p3", year: 2085, day: null, value: 33.1 });
+  it("offers the hottest season of the last decade", () => {
+    assert.deepEqual(recordPick(KINDS, "summer", 2030), { kind: "record", epoch: "d2090", year: 2085, day: null, value: 33.1 });
   });
 
   it("offers its hottest day when the record is on screen, nothing when that day is too", () => {
     assert.deepEqual(recordPick(KINDS, "summer", 2085, "record"), {
-      kind: "hottestDay", epoch: "p3", year: 2063, day: "2063-08-04", value: 45.6,
+      kind: "hottestDay", epoch: "d2090", year: 2063, day: "2063-08-04", value: 45.6,
     });
     const sameYear = { epochs: [{ ...KINDS.epochs[2], hottest: { year: 2085, date: "2085-07-30", value: 44 } }] };
     assert.equal(recordPick(sameYear, "summer", 2085, "hottestDay"), null);
@@ -97,8 +97,8 @@ describe("recordPick", () => {
 
 describe("recordWords", () => {
   it("names the record and its figure", () => {
-    assert.deepEqual(recordWords({ kind: "record", epoch: "p3", value: 33.1 }, "summer"), {
-      kicker: "Record de chaleur d'un monde à +3 °C",
+    assert.deepEqual(recordWords({ kind: "record", epoch: "d2090", value: 33.1 }, "summer"), {
+      kicker: "Record de chaleur des années 2090",
       line: "Maximales : 33,1 °C en moyenne",
     });
     assert.equal(recordWords({ kind: "coldestDay", epoch: "old", value: -22.5 }, "winter").line, "Minimale : -22,5 °C");

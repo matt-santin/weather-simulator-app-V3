@@ -77,12 +77,12 @@ def served(day: str | None, scenario: str | None) -> str | None:
 
 
 def level_name(epoch: str | None) -> str | None:
-    """"monde à +3 °C", "climat actuel": the level an address names, as the page
-    titles it (i18n.js, summary.levelNames); None for anything else."""
+    """"années 2070", "monde d'après": the climate of the future an address
+    names, as the page titles it (i18n.js, summary.levelNames); None for anything else."""
     level = next((lv for lv in LEVELS if lv.id == epoch), None)
     if level is None:
         return None
-    return "climat actuel" if level.id == "actuel" else f"monde à +{level.world:g} °C".replace(".", ",")
+    return f"années {level.decade}" if level.decade else "monde d'après"
 
 
 def season_title(start: date, end: date) -> str | None:

@@ -12,6 +12,7 @@ from src.app.api.app import app, get_store
 from src.app.store import Store
 
 GRENOBLE = {"latitude": 45.18, "longitude": 5.72}
+DECADES = [f"d{d}" for d in range(2030, 2100, 10)]
 
 
 @pytest.fixture
@@ -324,6 +325,11 @@ def test_kinds_split_20_60_20() -> None:
     assert len(normal) == 6
     assert [len(part) for part in kinds.split({y: float(y) for y in range(30)})] == [6, 18, 6]
     assert [len(part) for part in kinds.split({y: float(y) for y in range(29)})] == [6, 17, 6]
+    # Weighted (21/12/2026): SHARE of the weight at each end, one year at least.
+    values = {y: float(y) for y in range(10)}
+    weights = {y: (0.5 if y == 0 else 0.5 / 9) for y in range(10)}
+    cool, normal, warm = kinds.split(values, weights)
+    assert cool == [0] and warm == [6, 7, 8, 9] and normal == list(range(1, 6))
 
 
 def test_the_seasons_of_each_epoch_are_ranked_by_tasmax(client: TestClient) -> None:
@@ -332,8 +338,8 @@ def test_the_seasons_of_each_epoch_are_ranked_by_tasmax(client: TestClient) -> N
     response = client.get("/api/kinds", params={**GRENOBLE, "start": "2030-06-21", "end": "2030-09-20"})
     assert response.status_code == 200
     epochs = {e["id"]: e for e in response.json()["epochs"]}
-    assert list(epochs) == ["old", "actuel", "p2", "p25", "p3", "p35"]
-    today, later = epochs["old"], epochs["p2"]
+    assert list(epochs) == ["old", *DECADES]
+    today, later = epochs["old"], epochs["d2050"]
     assert today["origin"] == "observed" and later["origin"] == "simulated"
     assert sorted(today["cool"] + today["normal"] + today["warm"]) == list(range(1970, 2011))
     assert (len(today["cool"]), len(today["warm"])) == (8, 8)
@@ -341,6 +347,8 @@ def test_the_seasons_of_each_epoch_are_ranked_by_tasmax(client: TestClient) -> N
         e = epochs[level.id]
         assert sorted(e["cool"] + e["normal"] + e["warm"]) == list(level.years) == e["years"]
         assert e["world"] == level.world and e["shift"] is not None
+        assert sum(e["weights"].values()) == pytest.approx(1, abs=1e-4)
+        assert set(e["levels"].values()) <= {"actuel", "p2", "p25", "p3", "p35", "p4"}
     values = {int(y): v for y, v in today["values"].items()}
     assert max(values[y] for y in today["cool"]) <= min(values[y] for y in today["normal"])
     assert max(values[y] for y in today["normal"]) <= min(values[y] for y in today["warm"])
@@ -354,9 +362,9 @@ def test_the_seasons_of_each_epoch_are_ranked_by_tasmax(client: TestClient) -> N
     year = later["years"][0]
     assert {int(y): v for y, v in later["values"].items()}[year] == pytest.approx(
         mean("cordex", year), abs=0.051)
-    # The shift: mean of the level minus mean of 1976-2005, same dates.
+    # The shift: weighted mean of the decade minus mean of 1976-2005, same dates.
     base = sum(mean("era5", y) for y in range(1976, 2006)) / 30
-    level = sum(later["values"].values()) / len(later["values"])
+    level = sum(later["weights"][y] * v for y, v in later["values"].items())
     assert later["shift"] == pytest.approx(level - base, abs=0.06)
 
 
@@ -373,12 +381,13 @@ def test_the_winters_running_into_2101_are_left_out(client: TestClient, monkeypa
 def test_the_config_serves_the_epochs(client: TestClient) -> None:
     config = client.get("/api/config").json()
     ids = [e["id"] for e in config["epochs"]]
-    # The notches of the home slider (20/12/2026); the small store has no SSP5-8.5, so no +4 °C.
-    assert ids == ["old", "actuel", "p2", "p25", "p3", "p35"]
-    assert config["epochs"][0]["years"] == list(range(1970, 2011))
-    assert [e["world"] for e in config["epochs"][1:]] == [1.5, 2.0, 2.5, 3.0, 3.5]
-    assert [e["tracc"] for e in config["epochs"][1:]] == [None, 2050, None, 2100, None]
-    assert config["epochs_default"] == "p2"
+    # The notches of the home slider (21/12/2026): the decades; the small store has no SSP5-8.5, so no world after.
+    assert ids == ["old", *DECADES]
+    assert config["epochs"][0]["years"] == list(range(1970, 2011)) and config["epochs"][0]["weights"] is None
+    worlds = [e["world"] for e in config["epochs"][1:]]
+    assert worlds == sorted(worlds) and 1.5 < worlds[0] < 2 and 2.5 < worlds[-1] < 3.2
+    assert all(e["low"] < e["world"] < e["high"] for e in config["epochs"][1:])
+    assert config["epochs_default"] == "d2050"
 
 
 @pytest.fixture
@@ -850,9 +859,9 @@ def test_the_head_of_a_results_page_is_filled_for_its_search(client: TestClient)
 def test_a_season_of_a_level_is_shared_by_its_level_not_its_year(client: TestClient) -> None:
     lat, lon = _inside(app.dependency_overrides[get_store]())
     page = client.get("/resultats", params={"lieu": "Lyon", "lat": lat, "lon": lon, "debut": "2063-06-21",
-                                            "fin": "2063-09-20", "epoque": "p25"}).text
-    assert "<title>Été, monde à +2,5 °C, à Lyon · Météo 2100</title>" in page
-    assert '<meta property="og:title" content="Été, monde à +2,5 °C, à Lyon" />' in page
+                                            "fin": "2063-09-20", "epoque": "d2060"}).text
+    assert "<title>Été, années 2060, à Lyon · Météo 2100</title>" in page
+    assert '<meta property="og:title" content="Été, années 2060, à Lyon" />' in page
     assert "2063" not in page.split('name="description" content="')[1].split('"')[0]
 
 
@@ -864,7 +873,7 @@ def test_an_address_names_the_year_of_the_simulation_and_its_scenario() -> None:
     assert share.served("2479-06-21", "ssp585") == "2479-06-21"  # an address of before 20/12/2026
     assert share.served("2079-06-21", None) == "2079-06-21"
     assert share.served("x", "ssp585") == "x"
-    assert share.level_name("p35") == "monde à +3,5 °C" and share.level_name("actuel") == "climat actuel"
+    assert share.level_name("d2070") == "années 2070" and share.level_name("actuel") is None
     assert share.level_name("old") is None and share.level_name(None) is None
 
 

@@ -78,9 +78,12 @@ export function typicalSpan(observed) {
  * coldest night. `shownKind` is `type` of the address, `shownYear` the year of
  * the season shown. Null without the epoch or its values.
  */
+// The climate of the future whose record card 3 offers (21/12/2026): the last decade.
+const FUTURE_RECORD = "d2090";
+
 export function recordPick(kinds, season, shownYear, shownKind = null) {
   const winter = season === "winter";
-  const epoch = (kinds?.epochs ?? []).find((e) => e.id === (winter ? "old" : "p3"));
+  const epoch = (kinds?.epochs ?? []).find((e) => e.id === (winter ? "old" : FUTURE_RECORD));
   if (!epoch) return null;
   const sign = winter ? -1 : 1;
   const seasonKind = winter ? "coldRecord" : "record";
