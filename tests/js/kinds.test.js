@@ -70,9 +70,9 @@ describe("epochLabel", () => {
 });
 
 describe("levelYears", () => {
-  const data = { dates: { p2: { ssp245: 2048, ssp370: 2046, ssp585: 2039 }, p4: { ssp245: null, ssp370: 2092, ssp585: 2079 } } };
-  it("reads the years the world reaches a level, by scenario", () => {
-    assert.deepEqual(levelYears(data, "p2"), { ssp245: 2048, ssp370: 2046, ssp585: 2039 });
+  const data = { dates: { p2: { median: 2047, early: 2037, before2100: 0.994 } } };
+  it("reads when the world reaches a level under current policies", () => {
+    assert.deepEqual(levelYears(data, "p2"), { median: 2047, early: 2037, before2100: 0.994 });
     assert.equal(levelYears(data, "actuel"), null);
     assert.equal(levelYears(null, "p2"), null);
   });
@@ -157,27 +157,49 @@ describe("another year of the same kind", () => {
 
 describe("levelBrief", () => {
   const brief = texts.form.levelBrief;
-  it("dates a level by high emissions, rounded to the decade", () => {
-    assert.equal(brief("p2", { ssp245: 2048, ssp370: 2046, ssp585: 2039 }), "Avec des émissions élevées, le monde atteint ce niveau vers 2050.");
-    assert.equal(brief("p4", { ssp245: null, ssp370: 2092, ssp585: 2079 }), "Avec des émissions élevées, le monde atteint ce niveau vers 2090.");
+  it("dates a level the median reaches by 2100 to 5 years, with its early year", () => {
+    assert.equal(brief("p2", { median: 2047, early: 2037, before2100: 0.994 }), "Aux alentours de 2045, possiblement dès 2035.");
+    assert.equal(brief("p3", { median: 2098, early: 2071, before2100: 0.529 }), "Aux alentours de 2100, possiblement dès 2070.");
   });
-  it("falls back on very high emissions, and says so", () => {
-    assert.equal(brief("p4", { ssp245: null, ssp370: null, ssp585: 2079 }), "Avec des émissions très élevées, le monde atteint ce niveau vers 2080.");
+  it("gives the chance before 2100 when the median gets there later", () => {
+    assert.equal(brief("p35", { median: 2132, early: 2092, before2100: 0.244 }),
+      "Plutôt au siècle prochain, possiblement dès 2090 : une chance sur quatre avant 2100.");
+    assert.equal(brief("p4", { median: 2185, early: 2114, before2100: 0.083 }),
+      "Peu probable avant 2100 (moins d'une chance sur dix), possiblement dès 2115.");
   });
   it("names the present climate by its observed years", () => {
     assert.match(brief("actuel", null), /2016-2025/);
   });
 });
 
+describe("levelYear", () => {
+  const year = texts.form.levelYear;
+  it("writes the median year to 5 years, or after 2100, or today", () => {
+    assert.equal(year("p25", { median: 2071, early: 2053, before2100: 0.836 }), "2070");
+    assert.equal(year("p35", { median: 2132, early: 2092, before2100: 0.244 }), "Après 2100");
+    assert.equal(year("actuel", null), "Aujourd'hui");
+    assert.equal(year("p2", null), "");
+  });
+});
+
+describe("levelDetail", () => {
+  it("says the scenario, the model and the years unrounded", () => {
+    const text = texts.form.levelDetail("p25", { median: 2071, early: 2053, before2100: 0.836 });
+    assert.match(text, /scénario Medium de CMIP7, modèle FaIR/);
+    assert.match(text, /en 2071 ou avant, une sur six dès 2053 ; 84 % l'atteignent avant 2100/);
+  });
+});
+
 describe("the sentence of a season of a level", () => {
   const w = texts.summary;
-  it("dates the level to the decade, under high emissions without saying so", () => {
-    const when = w.levelWhen("p3", { ssp245: 2095, ssp370: 2072, ssp585: 2060 });
-    assert.equal(w.levelDrawn("hiver", "Doux", "p3", when), "Un hiver doux tiré au hasard dans un monde à +3 °C, atteint aux alentours de 2070.");
-    assert.equal(w.levelOnly("p2", w.levelWhen("p2", { ssp370: 2046 })), "Un monde à +2 °C, atteint aux alentours de 2050.");
+  it("dates the level as beside the slider", () => {
+    const when = w.levelWhen("p3", { median: 2098, early: 2071, before2100: 0.529 });
+    assert.equal(w.levelDrawn("hiver", "Doux", "p3", when), "Un hiver doux tiré au hasard dans un monde à +3 °C, atteint aux alentours de 2100.");
+    assert.equal(w.levelOnly("p2", w.levelWhen("p2", { median: 2047, early: 2037, before2100: 0.994 })), "Un monde à +2 °C, atteint aux alentours de 2045.");
   });
-  it("names very high emissions only when they date it", () => {
-    assert.equal(w.levelWhen("p4", { ssp370: null, ssp585: 2079 }), ", atteint aux alentours de 2080 avec des émissions très élevées");
+  it("says the next century, or unlikely before 2100, for the highest levels", () => {
+    assert.equal(w.levelWhen("p35", { median: 2132, early: 2092, before2100: 0.244 }), ", plutôt atteint au siècle prochain");
+    assert.equal(w.levelWhen("p4", { median: 2185, early: 2114, before2100: 0.083 }), ", peu probable avant 2100");
   });
   it("says no date before the data comes, and the observed years for today", () => {
     assert.equal(w.levelOnly("p3", w.levelWhen("p3", null)), "Un monde à +3 °C.");

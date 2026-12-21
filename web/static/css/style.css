@@ -1422,6 +1422,20 @@ select:focus {
   opacity: 0.85;
 }
 
+/* The year above the sentence (21/12/2026), in the type of the level's name. */
+.epoch-when > .epoch-when-year {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  line-height: 1.1;
+  color: var(--ink);
+  opacity: 1;
+}
+
+.epoch-when > .epoch-when-year:empty {
+  display: none;
+}
+
 .epoch-when .hint {
   margin-left: calc(var(--space) * 1.5);
   vertical-align: -0.15em;

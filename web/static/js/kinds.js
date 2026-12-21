@@ -123,10 +123,11 @@ export function draw(ranked, kind, random = Math.random) {
 }
 
 /**
- * When the world reaches a level, by scenario (20/12/2026): the first year the
- * median of the CMIP6 models does, `{ ssp245: 2048, ssp370: 2046, ssp585: 2039 }`,
- * null for a scenario that does not by 2100 (trajectoires.json, `dates`,
- * figures/niveaux/accueil_graphe.py). Null for a level without dates.
+ * When the world reaches a level under the policies in force in 2025 (21/12/2026,
+ * ScenarioMIP-CMIP7 Medium, FaIR): `{ median: 2047, early: 2037, before2100: 0.994 }`,
+ * the median year, the 17th percentile (null past 2500) and the share of the runs
+ * there by 2100 (trajectoires.json, `dates`, figures/niveaux/cmip7_medium.py).
+ * Null for a level without dates.
  */
 export function levelYears(data, id) {
   return data?.dates?.[id] ?? null;

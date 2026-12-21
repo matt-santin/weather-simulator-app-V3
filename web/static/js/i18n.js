@@ -28,6 +28,13 @@ const isYears = (years) => /^\d/.test(String(years));
 const inWindow = (years) => (isYears(years) ? `en ${years}` : `dans ${years}`);
 const ofWindow = (years) => (isYears(years) ? ` ${years}` : ` (${String(years).replace(/^(un|le) /, "")})`);
 const capital = (text) => String(text).charAt(0).toUpperCase() + String(text).slice(1);
+// When the world reaches a level under the policies in force in 2025 (21/12/2026): ScenarioMIP-CMIP7
+// Medium, FaIR (figures/niveaux/cmip7_medium.py, trajectoires.json `dates`): median year, 17th
+// percentile ("early"), share of the runs there by 2100. Years said to 5 years, the precision they have.
+const near5 = (year) => Math.round(year / 5) * 5;
+const NUMBERS = { 2: "deux", 3: "trois", 4: "quatre", 5: "cinq", 6: "six", 7: "sept", 8: "huit", 9: "neuf" };
+const chance = (share) => (share < 0.1 ? "moins d'une chance sur dix" : `une chance sur ${NUMBERS[Math.round(1 / share)] ?? Math.round(1 / share)}`);
+const reached = (years) => years?.median != null && years.median <= 2100;
 
 const scenarioOf = (codes) => {
   const list = [].concat(codes).filter(Boolean);
@@ -217,38 +224,43 @@ export const texts = {
     // A notch of the home slider: the world warming, the unit said by the name above (20/12/2026).
     notch: (world) => `+${String(world).replace(".", ",")}`,
     epochOption: (label, first, last) => `${label} (${first}-${last})`,
-    // A level is named by its warming only (19/12/2026): its dates depend on the
-    // scenario and are said under the list (summary.levelWhen).
+    // A level is named by its warming only (19/12/2026): its dates are said
+    // beside the slider (levelBrief) and on the results page (summary.levelWhen).
     // The list is short (20/12/2026): what a level is goes beside it (levelBrief) and behind its "?" (levelDetail).
     levelOption: (label) => label,
-    // Beside the slider (20/12/2026): the year the world reaches the level, the
-    // first year the median of the CMIP6 models does (trajectoires.json, dates;
-    // kinds.js, levelYears), rounded to the decade as on the results page
-    // (20/12/2026), under high emissions (SSP3-7.0) for every notch, so that the
-    // dates rise with the notches (2050, 2060, 2070, 2080, 2090); under very high
-    // ones where high ones never get there.
+    // Beside the slider (21/12/2026): when the world reaches the level under the
+    // policies in force in 2025 (near5, chance): around the median year, possibly
+    // from the 17th percentile on; a level the median reaches after 2100 says its
+    // chance before 2100.
     levelBrief: (id, years) => {
       if (id === "actuel") return "Niveau observé en Europe sur 2016-2025, proche d'un monde à +1,5 °C.";
       if (!years) return "";
-      const near = (year) => Math.round(year / 10) * 10;
-      if (years.ssp370) return `Avec des émissions élevées, le monde atteint ce niveau vers ${near(years.ssp370)}.`;
-      if (years.ssp585) return `Avec des émissions très élevées, le monde atteint ce niveau vers ${near(years.ssp585)}.`;
-      return "Le monde n'atteint ce niveau qu'à la fin du siècle, ou après.";
+      const early = years.early != null ? `, possiblement dès ${near5(years.early)}` : "";
+      if (reached(years)) return `Aux alentours de ${near5(years.median)}${early}.`;
+      if (years.before2100 >= 0.1) return `Plutôt au siècle prochain${early} : ${chance(years.before2100)} avant 2100.`;
+      return `Peu probable avant 2100 (${chance(years.before2100)})${early}.`;
     },
-    // Behind the "?": the year of each scenario, unrounded.
+    // Above that sentence, in large type (21/12/2026): its year, or when.
+    levelYear: (id, years) => {
+      if (id === "actuel") return "Aujourd'hui";
+      if (!years) return "";
+      return reached(years) ? String(near5(years.median)) : "Après 2100";
+    },
+    // Behind the "?": the scenario, the model, the years unrounded.
     levelDetail: (id, years) => {
       if (id === "actuel") {
         return "Réchauffement moyen de l'Europe observé sur 2016-2025 (E-OBS). Les saisons proposées viennent des " +
           "années de la simulation où l'Europe a ce climat.";
       }
       if (!years) return "";
-      const at = (year, words) => `${year ? `en ${year}` : "pas avant 2100"} ${words}`;
-      const list = [at(years.ssp245, "avec des émissions intermédiaires (SSP2-4.5)"),
-        at(years.ssp370, "avec des émissions élevées (SSP3-7.0)"),
-        at(years.ssp585, "avec des émissions très élevées (SSP5-8.5)")].join(", ");
-      return "Première année où la médiane des modèles climatiques CMIP6 atteint ce réchauffement mondial : " +
-        `${list}. La trajectoire des politiques climatiques actuelles se situe entre les émissions intermédiaires ` +
-        "et élevées." + (id === "p4" ? " Les saisons proposées viennent toutes du scénario d'émissions très élevées." : "");
+      const half = years.median != null
+        ? `la moitié des simulations atteignent ce réchauffement mondial en ${years.median} ou avant`
+        : "moins de la moitié des simulations atteignent ce réchauffement mondial avant 2500";
+      const early = years.early != null ? `, une sur six dès ${years.early}` : "";
+      return "Avec les politiques climatiques en vigueur en 2025 (scénario Medium de CMIP7, modèle FaIR), " +
+        `${half}${early} ; ${Math.round(years.before2100 * 100)} % l'atteignent avant 2100. L'écart entre ces années ` +
+        "vient de la réponse incertaine du climat, pas des choix politiques à venir." +
+        (id === "p4" ? " Les saisons proposées viennent toutes du scénario d'émissions très élevées." : "");
     },
     epochHint: "D'où viennent ces années",
     // Seasons are masculine in French: un été frais, un hiver doux.
@@ -450,17 +462,16 @@ export const texts = {
       p35: "d'un monde à +3,5 °C",
       p4: "d'un monde à +4 °C",
     },
-    // A season of a level, in one short sentence (20/12/2026): what was drawn,
-    // in which climate, and when the world gets there, rounded to the decade,
-    // under high emissions (SSP3-7.0); the scenario said only when it is the
-    // very high one. "Plausible, not a forecast" is the warning bar's to say.
+    // A season of a level, in one short sentence (21/12/2026): what was drawn,
+    // in which climate, and when the world gets there under the policies in force
+    // in 2025, as beside the slider (form.levelBrief). "Plausible, not a forecast"
+    // is the warning bar's to say.
     levelWhen: (id, years) => {
       if (id === "actuel") return ", celui de l'Europe en 2016-2025";
       if (!years) return "";
-      const decade = (year) => Math.round(year / 10) * 10;
-      if (years.ssp370) return `, atteint aux alentours de ${decade(years.ssp370)}`;
-      if (years.ssp585) return `, atteint aux alentours de ${decade(years.ssp585)} avec des émissions très élevées`;
-      return ", atteint à la fin du siècle ou après";
+      if (reached(years)) return `, atteint aux alentours de ${near5(years.median)}`;
+      if (years.before2100 >= 0.1) return ", plutôt atteint au siècle prochain";
+      return ", peu probable avant 2100";
     },
     levelDrawn: (singular, kind, id, when) =>
       `Un ${singular} ${kind.toLowerCase()} tiré au hasard dans ${texts.climate.levelWindow[id]}${when}.`,

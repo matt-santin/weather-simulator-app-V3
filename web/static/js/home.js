@@ -71,6 +71,7 @@ const kindLabel = document.querySelector('label[for="type"]');
 const kindExtras = document.getElementById("kind-extras");
 const epochWhen = document.getElementById("epoch-when");
 const epochWhenText = document.getElementById("epoch-when-text");
+const epochWhenYear = document.getElementById("epoch-when-year");
 const epochNote = document.getElementById("epoch-note");
 const go = document.getElementById("go");
 const coverage = document.getElementById("coverage");
@@ -413,6 +414,7 @@ function sayWhen() {
   if (!epochWhen) return;
   const dates = levelYears(trajectory, id);
   epochWhenText.textContent = texts.form.levelBrief(id, dates);
+  if (epochWhenYear) epochWhenYear.textContent = texts.form.levelYear(id, dates);
   epochNote.textContent = texts.form.levelDetail(id, dates);
   epochWhen.hidden = !epochWhenText.textContent;
 }

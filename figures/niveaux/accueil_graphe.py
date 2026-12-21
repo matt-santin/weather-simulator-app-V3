@@ -12,10 +12,10 @@ figures/niveaux/repartition.py) par rapport à 1850-1900.
     et fourchette 17-83 % des modèles ; historique (médiane des modèles SSP5-8.5) avant 2015.
   - Bandes : les crans du site (src/app/niveaux.csv, groupes.py), cible européenne ± 0,35 K, coupée à mi-chemin de
     la cible voisine (20/12/2026), sur le même axe ; années où la médiane de chaque scénario y est.
-  - Dates (20/12/2026) : pour chaque niveau mondial et chaque scénario, première année où la médiane des modèles
-    atteint le niveau, sur la température mondiale (terres et mers) de chaque modèle, écart à 1850-1900, niveau de
-    chaque année par la même régression locale sur 21 ans ; null si la médiane ne l'atteint pas avant 2100. C'est la
-    date que le site annonce pour un niveau (web/static/js/kinds.js, levelYears).
+  - Dates (21/12/2026) : pour chaque niveau mondial, années d'atteinte avec les politiques climatiques en vigueur
+    en 2025 (scénario Medium de ScenarioMIP-CMIP7, FaIR, figures/niveaux/cmip7_medium_dates.csv) : médiane
+    (`median`), 17e centile (`early`), part des membres qui l'atteignent avant 2100 (`before2100`). C'est la date
+    que le site annonce pour un niveau (web/static/js/kinds.js, levelYears).
   - Correspondance monde : niveau européen médian au premier passage du monde à +1, +1,5 ... +4 °C.
   - Points du futur (18/12/2026) : sur chaque courbe, chaque année de 2026 à 2100 (2050 pour SSP1-2.6, dont le
     plateau reprendrait les mêmes années) reçoit une année servie d'un climat du site (src/app/niveaux.csv) dont
@@ -132,19 +132,14 @@ def scenarios():
 
 
 def dates():
-    """{niveau mondial: {scénario: première année où la médiane des modèles l'atteint, ou None}}."""
+    """{id du niveau: {median, early, before2100}} : années d'atteinte du scénario Medium de CMIP7 (cmip7_medium.py)."""
+    d = pd.read_csv(ROOT / "figures" / "niveaux" / "cmip7_medium_dates.csv").set_index("niveau")
     out = {}
-    for scen in SCENARIOS:
-        modeles = sorted({f.name.split("_")[1] for f in (R.ATLAS / "CMIP6_tas_land").glob(f"CMIP6_*_{scen}_*.csv")})
-        cols = {}
-        for mo in modeles:
-            s = R.serie_atlas(mo, scen)
-            a = (s.world - s.world.loc[1850:1900].mean()).loc[1950:2100]
-            cols[mo] = RP.niveau_local(a)
-        med = pd.DataFrame(cols).median(1).loc[2015:2100]
-        for g in [1.5, *G.NIVEAUX]:
-            atteint = med.index[med >= g]
-            out.setdefault(g, {})[scen] = int(atteint[0]) if len(atteint) else None
+    for g in G.NIVEAUX:
+        r = d.loc[g]
+        out[G.IDS[f"+{g:g}"]] = {"median": None if pd.isna(r.p50) else int(r.p50),
+                                 "early": None if pd.isna(r.p17) else int(r.p17),
+                                 "before2100": float(r.proba_avant_2100)}
     return out
 
 
@@ -196,10 +191,9 @@ def main():
         bas = c - G.LARGE if k == 0 else max(c - G.LARGE, (centres[k - 1][1] + c) / 2)
         haut = c + G.LARGE if k == len(centres) - 1 else min(c + G.LARGE, (c + centres[k + 1][1]) / 2)
         bandes.append((id_, bas, haut))
-    quand_monde = dates()
-    data["dates"] = {G.IDS[f"+{g:g}"]: quand_monde[g] for g in G.NIVEAUX}
-    for g, d in quand_monde.items():
-        print(f"  monde +{g:g} °C atteint (médiane) : " + " ; ".join(f"{s} {y or 'non'}" for s, y in d.items()))
+    data["dates"] = dates()
+    for id_, d in data["dates"].items():
+        print(f"  {id_} atteint (CMIP7 Medium) : {d}")
     for id_, bas, haut in bandes:
         quand = {}
         for scen, d in sc.items():

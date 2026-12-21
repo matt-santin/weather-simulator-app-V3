@@ -532,8 +532,23 @@ Le futur n'est plus servi par époque de 30 ans (section 11) mais par niveau de 
 
 ### Dates annoncées
 
-- Première année où la médiane des modèles CMIP6 atteint le niveau mondial (température mondiale terres et mers de chaque modèle, même régression sur 21 ans), sous SSP3-7.0 pour tous les niveaux, arrondie à la décennie : 2050, 2060, 2070, 2080, 2090 (années exactes 2046, 2059, 2072, 2081, 2092). Sous SSP5-8.5 seulement si SSP3-7.0 ne l'atteint pas (aucun cas). Les années de chaque scénario (SSP2-4.5, SSP3-7.0, SSP5-8.5) sont derrière le « ? » de l'accueil.
-- Accueil : « Avec des émissions élevées, le monde atteint ce niveau vers 2070. » Résultats, une seule phrase : « Un hiver doux tiré au hasard dans un monde à +3 °C, atteint aux alentours de 2070. » (`levelBrief`, `levelWhen` dans `web/static/js/i18n.js`).
+- Depuis le 21/12/2026 : années d'atteinte du niveau mondial avec les politiques climatiques en vigueur en 2025, scénario Medium de ScenarioMIP-CMIP7 (IMAGE 3.4, SSP2), température mondiale de FaIR 2.2, ensemble calibré du GIEC AR6 de 841 membres, lancé par le code de l'article de description (van Vuuren et al. 2026, doi:10.5194/gmd-19-2627-2026). Données : `data/cmip7` (`PROVENANCE.md`). Pour chaque membre, première année où sa moyenne annuelle atteint le niveau ; puis médiane, 17e centile et part des membres qui l'atteignent avant 2100 (`figures/niveaux/cmip7_medium.py`, qui écrit `cmip7_medium.png`, `cmip7_medium.csv` et `cmip7_medium_dates.csv`).
+
+| Niveau | Médiane | 17e centile | Avant 2100 |
+|---|---|---|---|
+| +2 °C | 2047 | 2037 | 99 % |
+| +2,5 °C | 2071 | 2053 | 84 % |
+| +3 °C | 2098 | 2071 | 53 % |
+| +3,5 °C | 2132 | 2092 | 24 % |
+| +4 °C | 2185 | 2114 | 8 % |
+
+- En 2100 : 2,98 °C (17-83 % : 2,45 à 3,68). Contrôle : la médiane MAGICC v7.6 du fichier officiel des scénarios marqueurs (Zenodo 19825038) donne 2,83 °C, des dates plus tardives de 5 à 10 ans (+2 °C en 2055).
+- `accueil_graphe.py` copie ces années dans `trajectoires.json` (`dates` : `median`, `early`, `before2100`). Affichage arrondi à 5 ans (`near5`, `web/static/js/i18n.js`) :
+  - accueil (`levelBrief`) : médiane avant 2100, « Aux alentours de 2045, possiblement dès 2035. » ; sinon, au moins une chance sur dix avant 2100, « Plutôt au siècle prochain, possiblement dès 2090 : une chance sur quatre avant 2100. » ; sinon « Peu probable avant 2100 (moins d'une chance sur dix), possiblement dès 2115. » ;
+  - « ? » (`levelDetail`) : scénario, modèle, années exactes et part avant 2100 ;
+  - résultats (`levelWhen`) : « atteint aux alentours de 2045 », « plutôt atteint au siècle prochain » ou « peu probable avant 2100 ».
+- Les années après 2100 reposent sur le prolongement du scénario Medium au-delà de 2100 dans le code de l'article (non vérifié) ; le site ne les affiche pas.
+- Avant le 21/12/2026 : première année où la médiane CMIP6 de l'Atlas atteint le niveau sous SSP3-7.0, arrondie à la décennie (2050 à 2090).
 
 ### Années de SSP5-8.5 et adresses
 
