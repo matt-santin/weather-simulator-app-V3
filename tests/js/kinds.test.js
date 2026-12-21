@@ -181,8 +181,8 @@ describe("the climate beside the slider", () => {
   it("writes the warming large, its range in a sentence, the method behind the ?", () => {
     assert.equal(form.levelYear(DECADE), "+2,6 °C");
     assert.equal(form.levelBrief(DECADE),
-      "Réchauffement mondial avec les politiques climatiques actuelles, entre +2,1 °C et +3,1 °C selon la réaction du climat.");
-    assert.match(form.levelDetail(DECADE), /années 2070.*Medium de CMIP7.*\+2,57 °C.*\+2,12 à \+3,06 °C/);
+      "Réchauffement mondial avec les politiques climatiques actuelles, entre +2,1 °C et +3,1 °C.");
+    assert.match(form.levelDetail(DECADE), /années 2070.*Medium de CMIP7.*\+2,57 °C.*\+2,12 à \+3,06 °C\. Cet écart vient de la réaction/);
   });
   it("says the world after levels off near +4 °C", () => {
     assert.equal(form.levelYear(AFTER), "+4,1 °C");

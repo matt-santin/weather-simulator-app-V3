@@ -221,7 +221,7 @@ export const texts = {
           "siècle prochain. Ce serait le climat durable du monde.";
       }
       return `Réchauffement mondial avec les politiques climatiques actuelles, entre ${degrees(epoch.low)} et ` +
-        `${degrees(epoch.high)} selon la réaction du climat.`;
+        `${degrees(epoch.high)}.`;
     },
     levelDetail: (epoch) => {
       if (epoch?.world == null) return "";
@@ -236,7 +236,7 @@ export const texts = {
       return `Réchauffement mondial au milieu des années ${decadeOf(epoch.id)}, avec les politiques climatiques en ` +
         "vigueur en 2025 (scénario Medium de CMIP7, modèle FaIR) : " +
         `+${percent(epoch.world)} °C selon la médiane, une chance sur trois d'être hors de +${percent(epoch.low)} à ` +
-        `+${percent(epoch.high)} °C. La saison proposée est tirée parmi les années de la simulation dont le ` +
+        `+${percent(epoch.high)} °C. Cet écart vient de la réaction encore incertaine du climat aux émissions. La saison proposée est tirée parmi les années de la simulation dont le ` +
         "réchauffement correspond à l'un de ces mondes possibles, d'autant plus souvent qu'il est probable : elle " +
         "mêle la réaction incertaine du climat et le hasard d'une année à l'autre.";
     },
