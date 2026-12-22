@@ -276,3 +276,46 @@ export function periodFrame({ config, latitude, initial, onSeason, onKind }) {
   });
   return form;
 }
+
+/**
+ * Every year of the simulation a season of the future can come from
+ * (22/12/2026), for whoever noted "Simulation : 2066, SSP3-7.0" and wants it
+ * back: { year (served), model, scenario, epoch }, the epoch being the climate
+ * where the year weighs most. Sorted by scenario, then year.
+ */
+export function simulationYears(config) {
+  const levels = (config?.epochs ?? []).filter((e) => e.world !== null && e.world !== undefined);
+  const best = new Map();
+  for (const level of levels) {
+    for (const year of level.years ?? []) {
+      const weight = level.weights?.[year] ?? 0;
+      if (!best.has(year) || weight > best.get(year).weight) best.set(year, { epoch: level.id, weight });
+    }
+  }
+  return [...best.entries()].map(([year, { epoch }]) => {
+    const period = config.periods.find((p) => Number(p.start.slice(0, 4)) <= year && year <= Number(p.end.slice(0, 4)));
+    return { year, model: year - (period?.shift ?? 0), scenario: period?.scenario ?? "", epoch };
+  }).sort((a, b) => a.scenario.localeCompare(b.scenario) || a.model - b.model);
+}
+
+/**
+ * "Simulation : 2066, SSP3-7.0", small, as a list (22/12/2026): it reads as the
+ * mention, and opens on every year of the simulation, grouped by scenario. The
+ * year chosen goes to `onPick({ year, model, scenario, epoch })`.
+ */
+export function simulationPicker({ config, year, onPick }) {
+  const items = simulationYears(config);
+  const ssp = (scenario) => String(scenario).replace(/^ssp(\d)(\d)(\d)$/, "SSP$1-$2.$3");
+  const scenarios = [...new Set(items.map((item) => item.scenario))];
+  const select = el("select", { className: "model-select", attrs: { "aria-label": texts.summary.modelPick } },
+    scenarios.map((scenario) => el("optgroup", { attrs: { label: ssp(scenario) } },
+      items.filter((item) => item.scenario === scenario).map((item) => el("option", {
+        text: texts.summary.model(item.model, item.scenario), attrs: { value: String(item.year) },
+      })))));
+  select.value = String(year);
+  select.addEventListener("change", () => {
+    const item = items.find((i) => i.year === Number(select.value));
+    if (item) onPick(item);
+  });
+  return select;
+}

@@ -52,7 +52,7 @@ import {
 } from "./links.js";
 import { fillNav } from "./nav.js";
 import { DRAWN, drawAnother, isLevel, kindLabels, kindsOf, pick } from "./kinds.js";
-import { DrawRefused, drawSeason, pastYears, periodFrame } from "./periodform.js";
+import { DrawRefused, drawSeason, pastYears, periodFrame, simulationPicker } from "./periodform.js";
 import { dominantSeason, rangeOf, yearsFor } from "./season.js";
 import { content as shareCard } from "./sharecard.js";
 import { wireShare } from "./sharing.js";
@@ -179,7 +179,21 @@ function showKind(config) {
     const year = Number(asked.start.slice(0, 4));
     const period = config.periods.find((p) => Number(p.start.slice(0, 4)) <= year && year <= Number(p.end.slice(0, 4)));
     if (period?.scenario) {
-      summaryModel.textContent = words.model(year - (period.shift ?? 0), period.scenario);
+      summaryModel.replaceChildren(simulationPicker({
+        config,
+        year,
+        // Another year of the simulation: its season, in its climate, of no kind.
+        onPick: (item) => {
+          const range = rangeOf(season, item.year, asked.latitude);
+          if (!range || refuse(range, config)) return;
+          const next = new URLSearchParams(query);
+          next.set("debut", range.start);
+          next.set("fin", range.end);
+          next.set("epoque", item.epoch);
+          for (const key of ["type", "jour"]) next.delete(key);
+          window.location.assign(`/resultats?${publicQuery(next)}`);
+        },
+      }));
       summaryModel.hidden = false;
     }
   } else {

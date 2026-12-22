@@ -3816,6 +3816,19 @@ body.maps {
   display: none;
 }
 
+/* The mention as a list (22/12/2026): no frame, a dotted underline says it opens. */
+.model-select {
+  width: auto;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dotted currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
 /* Where the season of a climate of the future was drawn, and another draw (22/12/2026). */
 .maps-draw {
   display: grid;

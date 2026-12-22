@@ -47,7 +47,7 @@ import {
 } from "./links.js";
 import { fillNav } from "./nav.js";
 import { DRAWN, epochLabel, isLevel, kindLabels, kindsOf, pick as drawYear, warmingTrack } from "./kinds.js";
-import { DrawRefused, drawSeason } from "./periodform.js";
+import { DrawRefused, drawSeason, simulationPicker } from "./periodform.js";
 import { rangeOf } from "./season.js";
 
 /** Europe is northern: the seasons are read at this latitude. */
@@ -475,8 +475,18 @@ function fillYears(season, wanted, not = null) {
     );
     // A record or an extreme day is one season: no other draw.
     redrawButton.hidden = Boolean(kind) && !DRAWN.includes(kind);
-    const model = years.length ? modelOf(season, years[0]) : null;
-    drawModel.textContent = model ? texts.maps.model(model.year, model.scenario) : "";
+    // The year of the simulation, a list of them all (22/12/2026): one chosen
+    // there is shown in the climate where it weighs most, of no kind.
+    drawModel.replaceChildren(...(years.length ? [simulationPicker({
+      config: state.config,
+      year: years[0],
+      onPick: (item) => {
+        setEpoch(item.epoch);
+        kindField.value = "";
+        fillYears(seasonField.value, item.year);
+        load();
+      },
+    })] : []));
   }
 }
 

@@ -431,8 +431,10 @@ export const texts = {
     // A season of a climate of the future, in one short sentence (21/12/2026):
     // what was drawn, in which decade, and the world of the year drawn
     // (its warming level). "Plausible, not a forecast" is the warning bar's to say.
-    // The year of the simulation, small, under the sentence (22/12/2026).
+    // The year of the simulation, small, under the sentence (22/12/2026), a list
+    // of every year of the simulation to find one again.
     model: (year, scenario) => simulationTag(year, scenario),
+    modelPick: "Choisir une année de la simulation",
     levelWhen: (id, level) => (decadeOf(id) && LEVEL_WORLD[level] ? `, ici dans ${LEVEL_WORLD[level]}` : ""),
     levelDrawn: (singular, kind, id, when) =>
       `Un ${singular} ${kind.toLowerCase()} tiré au hasard dans ${texts.climate.levelWindow[id]}${when}.`,
