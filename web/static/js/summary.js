@@ -134,7 +134,7 @@ export function snowFigure(climate) {
   const reference = climate?.reference_snow;
   if (!own || !reference || own.rare || own.days === null || reference.days === null) return null;
   const words = texts.summary;
-  const years = ({ start_year: first, end_year: last }) => `${first}-${last}`;
+  const years = ({ start_year: first, end_year: last, label = null }) => label ?? `${first}-${last}`;
   const days = Math.round(own.days);
   return {
     key: "snow",

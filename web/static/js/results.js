@@ -928,7 +928,7 @@ async function addSnow(reference, turn) {
         el("p", { className: "summary-normal", text: figure.normal }),
       ]),
     );
-    summaryMethod.textContent += texts.summary.snowMethod;
+    summaryMethod.textContent += shownLevel ? texts.summary.snowMethodLevel : texts.summary.snowMethod;
   } catch {
     // The diagram below says the failure, where the figure comes from.
   }
@@ -1037,8 +1037,10 @@ const METRES = new Intl.NumberFormat("fr-FR");
  * first (the diagram, or the snow of the summary). A failure is not kept. */
 function climateFor(reference) {
   if (!climates.has(reference)) {
-    const pending = Promise.all([climateOf(asked, reference), settings]).then(([answer, config]) =>
-      unshifted(answer, config));
+    // A season of a climate of the future: the diagram of its decade (22/12/2026),
+    // shownLevel being known once the config is.
+    const pending = settings.then((config) =>
+      climateOf(asked, reference, shownLevel).then((answer) => unshifted(answer, config)));
     climates.set(reference, pending);
     pending.catch(() => climates.delete(reference));
   }
@@ -1050,6 +1052,7 @@ function climateFor(reference) {
  * 2479-2493. `shifted` marks it.
  */
 function unshifted(answer, config) {
+  if (answer.window.epoch) return answer;
   const { start_year: first, end_year: last } = answer.window;
   const period = config?.periods.find(
     (p) => p.shift && first >= Number(p.start.slice(0, 4)) && last <= Number(p.end.slice(0, 4)),

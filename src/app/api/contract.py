@@ -147,6 +147,10 @@ class ClimateWindow(BaseModel):
     end_year: int
     origin: Origin = Field(description="observed (ERA5) or simulated (corrected CORDEX)")
     source: str
+    epoch: str | None = Field(
+        default=None,
+        description="the climate of the future (d2030 ... p4) whose years, weighted, make the window; "
+        "start_year and end_year are then only its first and last years")
 
 
 class ClimateSnow(BaseModel):

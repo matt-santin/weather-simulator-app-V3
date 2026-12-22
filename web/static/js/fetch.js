@@ -162,9 +162,10 @@ export function search(asked) {
   return ask("/api/days", asked);
 }
 
-/** The climate diagram around the year of the same search, beside `reference`. */
-export function climate(asked, reference) {
-  return ask("/api/climate", asked, { reference });
+/** The climate diagram around the year of the same search, beside `reference`;
+ * with `epoch`, a climate of the future, over its years weighted as the draw. */
+export function climate(asked, reference, epoch = null) {
+  return ask("/api/climate", asked, epoch ? { reference, epoque: epoch } : { reference });
 }
 
 /** The same dates in every year from 1970 to 2100, beside `reference`. */

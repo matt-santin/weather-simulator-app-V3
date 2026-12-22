@@ -66,6 +66,17 @@
     <main class="doc-body">
       <!-- The contents (20/12/2026, rewritten 22/12/2026 for the decades, reordered 22/12/2026):
            plain links to the headings, no script. -->
+      <section class="doc-brief" aria-labelledby="doc-brief-title">
+        <h2 id="doc-brief-title" class="doc-toc-title">En bref</h2>
+        <ul>
+          <li>Les journées du futur viennent d'une simulation climatique européenne à 12&nbsp;km&nbsp;: un modèle global, détaillé par un modèle régional.</li>
+          <li>Ses années sont rangées par niveau de réchauffement, puis rattachées aux décennies selon la trajectoire attendue avec les politiques climatiques de 2025.</li>
+          <li>Une saison d'une décennie est tirée au hasard parmi ces années, en tenant compte de l'incertitude sur la réponse du climat.</li>
+          <li>Les journées simulées sont corrigées pour être comparables aux observations, sans toucher au réchauffement.</li>
+          <li>Ce sont des journées plausibles, pas des prévisions&nbsp;: voir «&nbsp;Les limites&nbsp;».</li>
+        </ul>
+      </section>
+
       <nav class="doc-toc" aria-labelledby="doc-toc-title">
         <h2 id="doc-toc-title" class="doc-toc-title">Sommaire</h2>
         <ol>
@@ -225,7 +236,9 @@
           <li>
             un biais brut faible sur la France&nbsp;: +0,08&nbsp;°C sur les
             maximales d'été de 2006-2025, contre −1,8&nbsp;°C pour le couple
-            plus ancien qu'utilisait une première version du site&nbsp;;
+            plus ancien qu'utilisait une première version du site, abandonné
+            pour ce biais froid et un réchauffement en retard de 15 à 20
+            ans&nbsp;;
           </li>
           <li>
             un modèle global retenu par la communauté EURO-CORDEX pour
@@ -246,11 +259,16 @@
 
         <p>
           Une simulation suit son propre rythme de réchauffement, fixé par
-          son modèle global et par son scénario d'émissions. La nôtre a été
-          menée avec des émissions élevées ({{scenario}}{{scenario_level}}),
-          et avec des émissions très élevées. Son réchauffement n'est pas
-          celui que l'on peut attendre avec les politiques climatiques
-          actuelles&nbsp;:
+          son modèle global et par son scénario d'émissions. C'est un tirage
+          parmi tant d'autres&nbsp;: un autre modèle global, ou le même lancé
+          d'un autre état de départ, donnerait un autre rythme. Et aucune
+          simulation régionale ne suit le scénario retenu par le site (voir
+          plus bas)&nbsp;: il vient de la nouvelle génération de scénarios
+          (CMIP7), dont les simulations régionales ne sont pas encore
+          disponibles. La nôtre a été menée avec des émissions élevées
+          ({{scenario}}{{scenario_level}}), et avec des émissions très
+          élevées. Son rythme diffère de celui que l'on peut attendre avec les
+          politiques climatiques actuelles&nbsp;:
         </p>
 
         <ul>
@@ -302,6 +320,12 @@
           tirée parmi les années de la simulation dont le réchauffement
           correspond à celui que le monde devrait atteindre dans les années
           2070, quelle que soit leur date dans la simulation.
+        </p>
+
+        <p>
+          Sur la figure, le retard d'avant 2050 paraît faible&nbsp;: la
+          traduction de l'Europe vers le monde vient des modèles, qui
+          partagent en partie ce retard (voir «&nbsp;Les limites&nbsp;»).
         </p>
       </section>
 
@@ -416,7 +440,9 @@
           souvent, une année des bords de la fourchette rarement. Une saison
           des années 2070 vient ainsi le plus souvent d'un monde à +2,5 ou
           +3&nbsp;°C, parfois d'un monde à +2 ou +3,5&nbsp;°C. Chaque
-          décennie puise dans 60 à 100 années de la simulation environ.
+          décennie puise dans 60 à 100 années de la simulation environ. Le
+          diagramme climatique d'une saison du futur, sur la page de
+          résultats, porte sur ces mêmes années, pondérées de la même façon.
         </p>
 
         <figure class="doc-figure">
@@ -445,9 +471,12 @@
           conventionnel du scénario), et le réchauffement se stabilise vers
           +4&nbsp;°C à la fin du XXII<sup>e</sup>&nbsp;siècle (médiane de 4,1&nbsp;°C en
           2300, deux fois sur trois entre 3,1 et 5,4&nbsp;°C). Le dernier cran
-          du curseur montre ce climat durable, à partir des années de la
-          simulation à +4&nbsp;°C, toutes tirées avec des émissions très
-          élevées.
+          du curseur montre un climat proche de ce monde stabilisé, à partir
+          des années de la simulation à +4&nbsp;°C, toutes tirées avec des
+          émissions très élevées. Ces années sont prises en plein
+          réchauffement&nbsp;: un monde stabilisé à +4&nbsp;°C aurait un océan
+          plus chaud et des contrastes entre terres et mers un peu
+          différents.
         </p>
 
         <p>
@@ -838,8 +867,30 @@
             rattachement d'un réchauffement à une décennie suppose que les
             politiques en vigueur en 2025 se poursuivent. Des émissions plus
             fortes avanceraient chaque climat, des émissions plus faibles le
-            retarderaient. La correspondance entre l'Europe et le monde est
-            celle de la médiane des modèles, à quelques dixièmes de degré près.
+            retarderaient.
+          </li>
+          <li>
+            <strong>Le passage de l'Europe au monde.</strong> L'Europe se
+            réchauffe environ deux fois plus vite que le monde (Copernicus,
+            état du climat européen 2025). Les raisons en sont encore
+            étudiées&nbsp;: la baisse de la pollution aux aérosols depuis les
+            années 1980 et des changements de la circulation atmosphérique y
+            contribuent (Schumacher et al., 2024&nbsp;; Dong et Sutton, 2025),
+            et les modèles, régionaux surtout, sous-estiment cet excès de
+            réchauffement. Le site traduit le réchauffement européen en
+            réchauffement mondial par la médiane des modèles de l'Atlas du
+            GIEC, à quelques dixièmes de degré près. Le climat actuel est calé
+            sur l'Europe observée, mais une saison d'une décennie future
+            pourrait être un peu trop fraîche pour l'Europe réelle de cette
+            décennie.
+          </li>
+          <li>
+            <strong>Deux scénarios mêlés.</strong> À réchauffement mondial
+            égal, une année tirée avec des émissions élevées et une année
+            tirée avec des émissions très élevées n'ont pas tout à fait le
+            même climat européen&nbsp;: les aérosols, la vitesse du
+            réchauffement et les contrastes entre terres et mers diffèrent.
+            Le site les traite comme équivalentes.
           </li>
           <li>
             <strong>Les cumuls de pluie sont exploitables, les intensités
@@ -925,6 +976,17 @@
             (<a href="https://doi.org/10.5194/esd-14-457-2023">doi:10.5194/esd-14-457-2023</a>)&nbsp;;
             sensibilité au CO<sub>2</sub>&nbsp;: GIEC, AR6, groupe I,
             tableau 7.SM.5.
+          </dd>
+
+          <dt>Réchauffement de l'Europe</dt>
+          <dd>
+            Copernicus Climate Change Service et Organisation météorologique
+            mondiale, 2026&nbsp;: European State of the Climate 2025
+            (<a href="https://climate.copernicus.eu/esotc/2025">climate.copernicus.eu</a>)&nbsp;;
+            Dong, B. et Sutton, R., 2025&nbsp;: Drivers and mechanisms
+            contributing to excess warming in Europe during recent decades
+            (<a href="https://centaur.reading.ac.uk/120676/">centaur.reading.ac.uk</a>)&nbsp;;
+            Schumacher et al., 2024, voir «&nbsp;Choix de la simulation&nbsp;».
           </dd>
 
           <dt>Réchauffement avec les politiques actuelles</dt>

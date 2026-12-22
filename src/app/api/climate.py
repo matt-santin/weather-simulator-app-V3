@@ -5,6 +5,12 @@ and never mixes two sources: it is shifted to stay inside the served period
 that holds that year (ERA5 1970-2025, corrected CORDEX 2027-2100). 2020 gives
 2011-2025, 2030 gives 2027-2041, 2098 gives 2086-2100.
 
+A season of a climate of the future (a decade, src.app.levels) is not drawn
+from the years around its own: the year of the run is no date (22/12/2026). The
+diagram of a decade is then the weighted mean of its years, with the weights of
+the draw (`decade`): month by month, the mean of each year, weighted. Its snow
+the same, winter by winter.
+
 With each set of twelve months, its Köppen-Geiger class (src.app.domain.koppen),
 computed on the very means drawn: 15 years for the window, 30 for the reference.
 
@@ -36,6 +42,7 @@ import numpy as np
 from src.app.api import normals
 from src.app.api.contract import Climate, ClimateMonth, ClimateSnow, ClimateWindow, rounded
 from src.app.domain import koppen, snow, thresholds
+from src.app.levels import Level
 from src.app.store import FINE, PERIODS, Cell, Period, Store, simulated
 
 SPAN = 15
@@ -168,6 +175,122 @@ def run(store: Store, cell: Cell, year: int, reference: int) -> Climate:
             end_year=last,
             origin="simulated" if simulated(period.source) else "observed",
             source=source(store, period.source, cell),
+        ),
+        months=shown,
+        reference=ClimateWindow(
+            start_year=ref_start.year,
+            end_year=ref_end.year,
+            origin="observed",
+            source=source(store, normals.SOURCE, cell),
+        ),
+        reference_months=reference_months,
+    )
+
+
+def held(level: Level) -> dict[Period, dict[int, float]]:
+    """The years of a climate of the future, with their weights, by the served
+    period that holds them."""
+    out: dict[Period, dict[int, float]] = {}
+    for year, weight in level.weights.items():
+        period = next((p for p in PERIODS if p.start.year <= year <= p.end.year), None)
+        if period is not None:
+            out.setdefault(period, {})[year] = weight
+    return out
+
+
+def weighted_months(store: Store, cell: Cell, groups: dict[Period, dict[int, float]]) -> list[ClimateMonth]:
+    """The twelve months of a climate of the future: per year and per month the
+    mean of each variable, then their mean weighted by the draw."""
+    total = {name: np.zeros(12) for name in NAMES}
+    mass = {name: np.zeros(12) for name in NAMES}
+    length = np.zeros(12)
+    weight_all = 0.0
+    for period, weights in groups.items():
+        first, last = min(weights), max(weights)
+        start = date(first, 1, 1)
+        values = store.values(period.source, cell, start, date(last, 12, 31), tuple(NAMES))
+        days = np.datetime64(start.isoformat()) + np.arange(len(values["tas"]))
+        year = days.astype("datetime64[Y]").astype(int) + 1970
+        month = days.astype("datetime64[M]").astype(int) % 12 + 1
+        for y, w in weights.items():
+            weight_all += w
+            for m in range(1, 13):
+                at = (year == y) & (month == m)
+                length[m - 1] += w * at.sum()
+                for name in NAMES:
+                    v = _mean(values[name][at])
+                    if v is not None:
+                        total[name][m - 1] += w * v
+                        mass[name][m - 1] += w
+    out = []
+    for m in range(1, 13):
+        mean = {name: float(total[name][m - 1] / mass[name][m - 1]) if mass[name][m - 1] > 0 else None
+                for name in NAMES}
+        rain = None if mean["pr"] is None else mean["pr"] * length[m - 1] / weight_all
+        t = mean["tas"]
+        out.append(ClimateMonth(
+            month=m,
+            temperature_mean=rounded(t),
+            temperature_min=rounded(mean["tasmin"]),
+            temperature_max=rounded(mean["tasmax"]),
+            precipitation=rounded(rain),
+            dry=None if rain is None or t is None else bool(rain <= 2 * t),
+        ))
+    return out
+
+
+def weighted_snow(store: Store, cell: Cell, groups: dict[Period, dict[int, float]]) -> tuple[float, int]:
+    """Days with snow on the ground per winter over the years of a climate of the
+    future, each winter (named by the year it ends in) weighted by the draw; and
+    how many winters."""
+    days = weight = 0.0
+    winters = 0
+    for period, weights in groups.items():
+        first, last = min(weights), max(weights)
+        start_held = max(store.first[n] for n in (period.source, FINE[period.source]) if n in store.first)
+        start = max(date(first - 1, thresholds.SNOW_RESET_MONTH, 1), start_held)
+        values = store.values(period.source, cell, start, date(last, 7, 31), ("tas", "pr"))
+        counts = snow.per_winter(values["tas"], values["pr"], start)
+        for y, w in weights.items():
+            if y in counts and date(y - 1, thresholds.SNOW_RESET_MONTH, 1) >= start:
+                days += w * counts[y]
+                weight += w
+                winters += 1
+    return (days / weight if weight else 0.0), winters
+
+
+def decade(store: Store, cell: Cell, level: Level, reference: int) -> Climate:
+    """The climate diagram of a climate of the future: its years, weighted as
+    the draw weighs them (see the module's note)."""
+    groups = held(level)
+    years = [y for weights in groups.values() for y in weights]
+    ref_start, ref_end = normals.reference(reference)
+    reference_months = months(store, normals.SOURCE, cell, ref_start.year, ref_end.year)
+    shown = weighted_months(store, cell, groups)
+    own = ref = None
+    if counted(store, cell):
+        past_days, past_winters = snow_days(store, normals.SOURCE, cell, ref_start.year, ref_end.year)
+        ref = ClimateSnow(days=rounded(past_days), winters=past_winters)
+        model, _ = snow_days(store, "cordex", cell, *SNOW_BASELINE)
+        base = dict(baseline_start_year=SNOW_BASELINE[0], baseline_end_year=SNOW_BASELINE[1])
+        days, winters = weighted_snow(store, cell, groups)
+        if model < thresholds.SNOW_RARE_DAYS:
+            own = ClimateSnow(rare=True, winters=winters, **base)
+        else:
+            past, _ = snow_days(store, normals.SOURCE, cell, *SNOW_BASELINE)
+            own = ClimateSnow(days=rounded(past * days / model), winters=winters, **base)
+    first_period = next(iter(groups))
+    return Climate(
+        snow=own,
+        reference_snow=ref,
+        koppen=class_of(shown),
+        reference_koppen=class_of(reference_months),
+        window=ClimateWindow(
+            start_year=min(years),
+            end_year=max(years),
+            origin="simulated",
+            source=source(store, first_period.source, cell),
+            epoch=level.id,
         ),
         months=shown,
         reference=ClimateWindow(

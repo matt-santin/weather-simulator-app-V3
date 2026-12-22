@@ -5682,3 +5682,17 @@ body.maps strong.climates-tip-line {
 .trajectory-light .trajectory-ring { stroke: #14202e; }
 .trajectory-light .trajectory-observed { stroke: rgb(20 32 46 / 35%); }
 .trajectory-light .trajectory-point { fill: #14202e; }
+
+/* The "En bref" box at the top of the documentation (22/12/2026): five lines
+   for the reader who only wants to know where the days come from. */
+.doc-brief {
+  margin: 0 0 calc(var(--space) * 8);
+  padding: calc(var(--space) * 4) calc(var(--space) * 5);
+  border-left: 3px solid var(--rule);
+  font-size: 0.9375rem;
+}
+
+.doc-brief ul {
+  margin: 0;
+  padding-left: 1.2em;
+}

@@ -409,6 +409,9 @@ export const texts = {
     snowMethod:
       " La neige au sol est une moyenne sur les 15 années autour de l'hiver affiché, pas le compte " +
       "de cet hiver : voir le climat du lieu, plus bas.",
+    snowMethodLevel:
+      " La neige au sol est une moyenne sur toutes les années de la décennie, pondérées comme le tirage, " +
+      "pas le compte de cet hiver : voir le climat du lieu, plus bas.",
     // Where the season stands among the observed ones (summary.js, `standing`).
     // Every season name is masculine; "printemps" does not change in the plural.
     seasons: { summer: ["été", "étés"], winter: ["hiver", "hivers"], spring: ["printemps", "printemps"], autumn: ["automne", "automnes"] },
@@ -571,10 +574,14 @@ export const texts = {
         ? `Classification de Köppen-Geiger, la même qu'en ${referenceYears}.`
         : `Classification de Köppen-Geiger. En ${referenceYears} : ${reference}.`,
     koppenClass: (code, name) => (name ? `${name} (${code})` : code),
-    koppenMethod: (simulated) =>
+    koppenMethod: (simulated, decade = false) =>
       "Classification de Köppen-Geiger, selon les critères de Beck et al. (2023), calculée sur les " +
-      "moyennes mensuelles du diagramme : températures et précipitations de chaque mois, sur 15 ans " +
-      "autour de la saison affichée et sur les 30 ans de la référence. Une maille de 10 à 25 km peut " +
+      "moyennes mensuelles du diagramme : températures et précipitations de chaque mois, " +
+      (decade
+        ? "sur toutes les années de la simulation dans lesquelles les saisons de la décennie sont tirées, " +
+          "pondérées comme le tirage, "
+        : "sur 15 ans autour de la saison affichée, ") +
+      "et sur les 30 ans de la référence. Une maille de 10 à 25 km peut " +
       "différer du climat exact d'une ville, surtout en montagne et sur les côtes." +
       (simulated
         ? " Pour une période simulée : ce modèle climatique se réchauffe un peu moins vite que la moyenne " +
@@ -836,7 +843,8 @@ export const texts = {
     // A season of a warming level: the year of the run it was taken from (19/12/2026).
     season: (year, scenario) =>
       `Saison tirée de l'année ${year} de la simulation (${scenarioOf(scenario)}), une année où l'Europe a le ` +
-      "climat de ce niveau. Le diagramme climatique porte sur les 15 années de la simulation autour d'elle.",
+      "climat de ce niveau. Le diagramme climatique porte sur toutes les années de la décennie, pondérées " +
+      "comme le tirage.",
     altitude: (place, cell) =>
       `Températures ramenées de l'altitude moyenne de la maille (${cell} m) à celle du lieu (${place} m), ` +
       "par un gradient propre à chaque mois.",

@@ -241,7 +241,7 @@ def test_the_climate_diagram_is_twelve_monthly_means(client: TestClient) -> None
     assert response.status_code == 200
     answer = response.json()
     assert answer["window"] == {"start_year": 2077, "end_year": 2091, "origin": "simulated",
-                                "source": "CORDEX EUR-11 corrigé"}
+                                "source": "CORDEX EUR-11 corrigé", "epoch": None}
     assert answer["reference"]["start_year"] == 1991 and answer["reference"]["origin"] == "observed"
     assert [m["month"] for m in answer["months"]] == list(range(1, 13))
 
@@ -260,6 +260,27 @@ def test_the_climate_diagram_is_twelve_monthly_means(client: TestClient) -> None
     for months, key in ((answer["months"], "koppen"), (answer["reference_months"], "reference_koppen")):
         expected_class = of_place([m["temperature_mean"] for m in months], [m["precipitation"] for m in months])
         assert expected_class and answer[key] == expected_class
+
+
+def test_the_climate_diagram_of_a_decade_is_its_years_weighted(client: TestClient, monkeypatch) -> None:
+    # A made-up climate on the years of the small store: two years, weights 3/4 and 1/4.
+    from src.app.api import app as api
+    from src.app.levels import Level
+    made = Level("d2080", 2.7, 2.2, 3.2, (2080, 2084), {2080: 0.75, 2084: 0.25}, {2080: "p25", 2084: "p3"})
+    monkeypatch.setattr(api, "LEVELS", (made,))
+    params = {**GRENOBLE, "start": "2084-06-21", "end": "2084-09-20"}
+    answer = client.get("/api/climate", params={**params, "epoque": "d2080"}).json()
+    assert answer["window"]["epoch"] == "d2080"
+    assert (answer["window"]["start_year"], answer["window"]["end_year"]) == (2080, 2084)
+
+    def july(year):
+        days = [date(year, 7, d) for d in range(1, 32)]
+        return sum(expected("cordex", d, "tas", fine=True) for d in days) / 31
+    assert answer["months"][6]["temperature_mean"] == pytest.approx(0.75 * july(2080) + 0.25 * july(2084), abs=0.051)
+    # A year the climate does not hold: the 15 years around it, as before.
+    other = client.get("/api/climate", params={**params, "start": "2090-06-21", "end": "2090-09-20",
+                                               "epoque": "d2080"}).json()
+    assert other["window"]["epoch"] is None and other["window"]["start_year"] == 2083
 
 
 def test_the_climate_diagram_follows_the_reference(client: TestClient) -> None:

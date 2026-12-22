@@ -45,6 +45,7 @@ from src.app import maps
 from src.app.api import climate, errors, geocode, kinds, normals, pipeline, places, share, summary, validation, years
 from src.app.api.contract import Climate, Kinds, Normals, Place, Series, Summary, Years
 from src.app.domain import thresholds
+from src.app.levels import LEVELS
 from src.app.maps import MapStore
 from src.app.store import PERIODS, STORE, Simulation, Store, simulated
 
@@ -395,11 +396,17 @@ def climate_diagram(
     end: Annotated[date, Query()],
     elevation: Annotated[float | None, Query()] = None,
     reference: Annotated[int, Query()] = normals.DEFAULT,
+    epoque: Annotated[str | None, Query()] = None,
 ) -> Climate:
     """The climate diagram of the place over the 15 years around the year of the
-    search (climate.window), beside the reference period."""
+    search (climate.window), beside the reference period. With ``epoque``, a
+    climate of the future holding the year of the search: its years, weighted
+    as the draw weighs them (climate.decade)."""
     search, cell = located(store, latitude, longitude, start, end, reference, elevation)
     middle = search.start + (search.end - search.start) / 2
+    level = next((lv for lv in LEVELS if lv.id == epoque), None)
+    if level is not None and search.start.year in level.weights:
+        return climate.decade(store, cell, level, reference)
     return climate.run(store, cell, middle.year, reference)
 
 

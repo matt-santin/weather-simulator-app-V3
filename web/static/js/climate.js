@@ -106,7 +106,7 @@ export function koppen(answer) {
   return {
     title: words.titleKoppen(named(own), years(answer.window)),
     line: words.koppen(named(reference), years(answer.reference), own === reference),
-    method: words.koppenMethod(answer.window.origin === "simulated"),
+    method: words.koppenMethod(answer.window.origin === "simulated", Boolean(answer.window.epoch)),
   };
 }
 
