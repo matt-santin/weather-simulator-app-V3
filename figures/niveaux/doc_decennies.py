@@ -79,23 +79,31 @@ def contenu(dec):
     part = part.div(part.sum(axis=1), axis=0) * 100
     ordre = sorted([i for i in part.index if i != "p4"]) + ["p4"]
     part = part.loc[ordre]
-    noms = [f"Années\n{i[1:]}" if i != "p4" else "Fin du\nXXII$^{\\rm e}$ siècle" for i in ordre]
+    annees = dec.groupby("id").size()
+    noms = [(f"Années\n{i[1:]}" if i != "p4" else "Fin du\nXXII$^{\\rm e}$ siècle") for i in ordre]
     fig, ax = plt.subplots(figsize=(10.5, 4.6))
     bas = pd.Series(0.0, index=part.index)
     for n in NIVEAUX:
         ax.bar(noms, part[n], bottom=bas, color=COULEURS[n], width=0.68, label=NOMS[n], edgecolor="white", lw=1)
         for k, (i, v) in enumerate(part[n].items()):
             if v >= 8:
-                ax.text(k, bas[i] + v / 2, f"{v:.0f} %", ha="center", va="center", fontsize=8.5,
+                ax.text(k, bas[i] + v / 2, f"{v:.0f}", ha="center", va="center", fontsize=8.5,
                         color="white" if n in ("p35", "p4", "actuel") else ENCRE)
         bas += part[n]
     ax.set_ylim(0, 100)
-    ax.set_ylabel("Part des saisons tirées (%)")
+    ax.set_ylabel("Sur 100 saisons tirées")
+    for k, i in enumerate(ordre):
+        ax.text(k, -0.2, f"{annees[i]} années", transform=ax.get_xaxis_transform(), ha="center", va="top",
+                fontsize=8, color=GRIS)
+    ax.text(-0.75, -0.2, "Tirées parmi", transform=ax.get_xaxis_transform(), ha="right", va="top", fontsize=8,
+            color=GRIS)
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
     ax.legend(loc="upper left", bbox_to_anchor=(1.0, 1.0), frameon=False, fontsize=9, reverse=True)
     fig.tight_layout()
+    fig.subplots_adjust(bottom=0.2)
     webp(fig, "doc_decennies.webp")
+    print(annees.loc[ordre])
     print(part.round(0))
 
 
