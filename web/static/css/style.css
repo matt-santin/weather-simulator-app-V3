@@ -2192,6 +2192,49 @@ body.results [data-band="9"] { --tile: #1a1a1a; --tile-ink: #fff; }
   stroke-width: 1;
 }
 
+/* Another year asked for (22/12/2026): its maximum and minimum in their own
+   colours, dashed and lighter, under the year shown. */
+.chart-line.other {
+  stroke-width: 1.3;
+  stroke-dasharray: 5 3;
+  opacity: 0.75;
+}
+
+/* "Comparer à" over the chart, and the sample of its dashes. */
+.compare-other {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--space) * 2) calc(var(--space) * 3);
+  margin: calc(var(--space) * 2) 0 0;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.compare-other[hidden],
+.compare-other-legend[hidden] {
+  display: none;
+}
+
+.compare-other select {
+  width: auto;
+  padding: calc(var(--space) * 1) 0;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 0.9rem;
+}
+
+.compare-other-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space) * 1.5);
+}
+
+.compare-other-dash {
+  width: 1.6rem;
+  border-top: 2px dashed var(--ink-soft);
+}
+
 /* **The one fill on this panel, and it belongs to the compared year alone.** The
    spread of the drawn year was filled here too, at `--ink` and 0,07, so that its
    amplitude read as a thickness. That went out when the comparison came in: a

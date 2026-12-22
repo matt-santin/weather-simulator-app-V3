@@ -52,7 +52,7 @@ import {
 } from "./links.js";
 import { fillNav } from "./nav.js";
 import { DRAWN, drawAnother, isLevel, kindLabels, kindsOf, pick } from "./kinds.js";
-import { DrawRefused, drawSeason, periodFrame } from "./periodform.js";
+import { DrawRefused, drawSeason, pastYears, periodFrame } from "./periodform.js";
 import { dominantSeason, rangeOf, yearsFor } from "./season.js";
 import { content as shareCard } from "./sharecard.js";
 import { wireShare } from "./sharing.js";
@@ -504,6 +504,8 @@ const chartStage = el("div", { className: "chart-stage" });
 let shownDays = [];
 let lastCompared = null;
 let lastLabel = null;
+// Another year on the chart (offerOther), laid by date, or null.
+let otherDays = null;
 let hasSoilNote = false;
 
 /** The "+" or "−" over each foldable title, laid again after every drawing. */
@@ -597,6 +599,7 @@ async function show(series) {
       soilNote.hidden = !unfolded.soil;
     }
     offer(series, config);
+    offerOther(series, config);
     offerShare(series, config);
     // The summary card sits above the calendar: the day is sought once it is
     // laid, so that it does not push the day away.
@@ -734,6 +737,75 @@ function offer(series, config) {
   // The normals are drawn from the start since 5/11/2026: they are the yardstick
   // a day is read against. The button now takes them off.
   toggle(series);
+}
+
+/**
+ * "Comparer à" (22/12/2026): another year on the chart, its maximum and minimum
+ * in dashes. A year of the past, or a season drawn by weight in a climate of
+ * the future, laid on the days shown by month and day. A whole season only.
+ */
+function offerOther(series, config) {
+  const holder = document.getElementById("compare-other");
+  const pickField = document.getElementById("compare-year");
+  const legendBox = document.getElementById("compare-other-legend");
+  const legendText = document.getElementById("compare-other-label");
+  const season = document.body.dataset.season;
+  if (!holder || !season || !wholeSeason(asked.start, asked.end)) return;
+  const words = texts.compare;
+  const shownYear = Number(asked.start.slice(0, 4));
+  const pastOnes = pastYears(config, season, asked.latitude).filter((y) => shownLevel || y !== shownYear);
+  const levels = config.epochs.filter(isLevel);
+  pickField.replaceChildren(
+    el("option", { text: words.otherNone, attrs: { value: "" } }),
+    el("optgroup", { attrs: { label: words.otherPast } },
+      [...pastOnes].reverse().map((y) => el("option", { text: String(y), attrs: { value: String(y) } }))),
+    el("optgroup", { attrs: { label: words.otherFuture } },
+      levels.map((e) => el("option", { text: texts.form.epochs[e.id] ?? e.id, attrs: { value: e.id } }))),
+  );
+  holder.hidden = false;
+  let turn = 0;
+  pickField.addEventListener("change", async () => {
+    const mine = (turn += 1);
+    const value = pickField.value;
+    if (!value) {
+      otherDays = null;
+      legendBox.hidden = true;
+      redraw({ days: shownDays }, lastCompared, lastLabel);
+      return;
+    }
+    const level = levels.find((e) => e.id === value);
+    let year = Number(value);
+    if (level) {
+      const served = level.years.filter((y) => y !== shownYear && (() => {
+        const range = rangeOf(season, y, asked.latitude);
+        return range && !refuse(range, config);
+      })());
+      year = pick(served, level.weights);
+    }
+    const range = year ? rangeOf(season, year, asked.latitude) : null;
+    if (!range) return;
+    compareStatus.textContent = words.otherLoading;
+    try {
+      const answer = await search({ ...asked, start: range.start, end: range.end });
+      if (mine !== turn) return;
+      const byDay = new Map(answer.days.map((day) => [day.date.slice(5), day]));
+      otherDays = series.days.map((day) => byDay.get(day.date.slice(5)) ?? null);
+      const singular = texts.summary.seasons[season][0];
+      const period = config.periods.find((p) => Number(p.start.slice(0, 4)) <= year && year <= Number(p.end.slice(0, 4)));
+      legendText.textContent = level
+        ? words.otherLevelLabel(singular, level.id,
+          texts.summary.model(year - (period?.shift ?? 0), period?.scenario ?? ""))
+        : words.otherPastLabel(texts.season[season], year);
+      legendBox.hidden = false;
+      redraw({ days: shownDays }, lastCompared, lastLabel);
+    } catch (error) {
+      if (mine !== turn) return;
+      compareFailure.hidden = false;
+      compareFailure.textContent = error instanceof SearchError ? error.message : texts.transport.serviceFailed;
+    } finally {
+      if (mine === turn) compareStatus.textContent = "";
+    }
+  });
 }
 
 /** Whether the normals are on the chart: the state of the button. */
@@ -1413,7 +1485,7 @@ function url({ start, end }) {
 function redraw(series, compared, label = null) {
   lastCompared = compared;
   lastLabel = label;
-  const next = chart(series.days, scale, { compared, label, open: unfolded });
+  const next = chart(series.days, scale, { compared, label, other: otherDays, open: unfolded });
   drawn.replaceWith(next);
   drawn = next;
   placeFolds();

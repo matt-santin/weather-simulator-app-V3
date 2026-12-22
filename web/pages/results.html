@@ -239,6 +239,16 @@
             data-attr-aria-label="compare.hint"
           >?</button>
         </div>
+        <!-- Another year on the chart (22/12/2026): a year of the past, or a
+             season drawn in a climate of the future (results.js, offerOther). -->
+        <p id="compare-other" class="compare-other" hidden>
+          <label for="compare-year" data-text="compare.other"></label>
+          <select id="compare-year"></select>
+          <span id="compare-other-legend" class="compare-other-legend" hidden>
+            <span class="compare-other-dash" aria-hidden="true"></span>
+            <span id="compare-other-label"></span>
+          </span>
+        </p>
         <p id="compare-status" class="compare-note" aria-live="polite"></p>
         <p id="compare-method" class="hint-text" role="tooltip" hidden></p>
         <p id="compare-failure" class="failure" role="alert" hidden></p>

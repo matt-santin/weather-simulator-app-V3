@@ -464,7 +464,7 @@ function pastBand(frame, compared, y) {
  * per day drawn, `null` where they have no such day. It is aligned before it
  * arrives here, so this file never reads a date to place a mark.
  */
-export function chart(days, scale, { compared = null, label = null, box = BOX, open = ALL_OPEN } = {}) {
+export function chart(days, scale, { compared = null, label = null, other = null, box = BOX, open = ALL_OPEN } = {}) {
   const soil = hasSoil(days);
   const geometry = frame(days.length, box, soil, open);
   const showCumul = !geometry.cumul.folded;
@@ -472,7 +472,9 @@ export function chart(days, scale, { compared = null, label = null, box = BOX, o
   const showSoil = soil && !geometry.soil.folded;
   // One window over both years, or the two curves would each be drawn on their
   // own scale and the gap between them would be a picture of the framing.
-  const framed = compared ? [...days, ...compared.filter(Boolean)] : days;
+  // Another year asked for (22/12/2026), laid by date like the normals: its
+  // maximum and minimum in dashes, on the same window.
+  const framed = [...days, ...(compared ?? []).filter(Boolean), ...(other ?? []).filter(Boolean)];
   const span = temperatureWindow(framed, scale.step);
   const legend = compared ? label : null;
 
@@ -496,6 +498,7 @@ export function chart(days, scale, { compared = null, label = null, box = BOX, o
     ...(span ? [graduation(geometry, span, scale.edges, scale.step, y)] : []),
     ...(span && compared ? pastBand(geometry, compared, y) : []),
     ...(span && compared ? curves(geometry, compared, y, { tone: "past", points: false }) : []),
+    ...(span && other ? curves(geometry, other, y, { tone: "other", points: false }) : []),
     ...(span ? curves(geometry, days, y) : []),
     rain(geometry, days),
     snowLegend(geometry, days),

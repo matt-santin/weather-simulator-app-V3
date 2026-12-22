@@ -493,6 +493,17 @@ export const texts = {
     hint: "Comment les normales sont calculées",
     loading: "Calcul des normales…",
     legend: (years) => `Normales ${years}`,
+    // Another year on the chart (22/12/2026).
+    other: "Comparer à",
+    otherNone: "aucune autre année",
+    otherPast: "Passé",
+    otherFuture: "Futur (saison tirée au hasard)",
+    otherLoading: "Chargement de l'autre année…",
+    // "Tirets : été 1987", "Tirets : un été des années 2070 (simulation : 2083, SSP3-7.0)".
+    otherPastLabel: (season, year) => `Tirets : ${season.toLowerCase()} ${year}`,
+    otherLevelLabel: (singular, id, model = "") =>
+      `Tirets : un ${singular} ${decadeOf(id) ? `des années ${decadeOf(id)}` : "du monde d'après"} ` +
+      `(${String(model).charAt(0).toLowerCase()}${String(model).slice(1)})`,
     method: (years, window) =>
       `Normales ${years} : pour chaque date, moyenne des 30 années sur ${window} jours ` +
       "centrés, au même lieu, d'après E-OBS (températures) et la réanalyse ERA5. " +
