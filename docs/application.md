@@ -616,6 +616,8 @@ Nombre effectif : 1 / somme des poids au carré. Une même année peut apparteni
 
 `web/pages/documentation.html` réécrite : « Le futur, décennie par décennie » (trajectoire, années, tirage, fin du XXIIe siècle, année de la simulation), sources et correction réunies, méthodes sorties des limites, « Situer une saison », « Les cartes » avec la validation Köppen, limites revues, sources complétées (CMIP7, FaIR, température mondiale C3S avec la mention « Generated using Copernicus Climate Change Service information »). Figures `doc_rechauffement.webp` et `doc_decennies.webp` écrites par `figures/niveaux/doc_decennies.py` ; `doc_paquets.webp` et `doc_trajectoires.webp` retirées (leurs scripts les écrivent encore).
 
+Ajout (22/12/2026) : sous-partie « Un modèle global, un modèle régional » dans « D'où viennent les journées ? », avec `doc_modeles.webp` (`figures/niveaux/doc_modeles.py`) : température moyenne de juillet 2050 brute, SSP3-7.0, MPI-ESM1-2-HR sur la Terre (projection orthographique, 384 x 192 mailles), ICON-CLM sur l'Europe (grille à pôle tourné), zoom sur les Alpes (78 mailles du global, 3885 du régional ; 14,4 à 29,3 °C contre 7,6 à 29,0 °C). Données (24 Mo) dans `data/cordex/schema`, `PROVENANCE.md` ; le modèle global vient du miroir CEDA (absent du catalogue STAC d'ESGF, THREDDS du DKRZ en erreur 502), le régional lu par plages d'octets (une année sur dix).
+
 ### Restes
 
 - Fichiers et textes de niveaux qui ne servent plus au visiteur : `cmip7_medium_dates.csv`, la sortie publique de `paquets.py` et `trajectoires.py`.
