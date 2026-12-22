@@ -467,6 +467,8 @@ export const texts = {
     previous: "Saison précédente",
     // "Un été moyen de 1991-2020"; every season name is masculine.
     typical: (singular, first, last) => `Un ${singular} moyen de ${first}-${last}`,
+    // "Un été moyen des années 2070": the decade of a typical season (22/12/2026).
+    typicalLevel: (singular, id) => `Un ${singular} moyen ${texts.summary.epochOf[id]}`,
     elsewhere: "Mêmes dates, ailleurs",
     meanMaximum: (value) => `Maximales : ${value} en moyenne`,
     against: (value) => `, contre ${value}`,

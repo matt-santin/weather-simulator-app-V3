@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
-  allValues, degrees, nextSeason, previousSeason, recordPick, recordWords, typical, typicalSpan,
+  allValues, degrees, nextSeason, previousSeason, recordPick, recordWords, typical, typicalOf, typicalSpan,
 } from "../../web/static/js/suggest.js";
 import { texts } from "../../web/static/js/i18n.js";
 
@@ -68,6 +68,16 @@ describe("allValues", () => {
   it("joins the years of every epoch", () => {
     assert.deepEqual(Object.keys(allValues(KINDS)).map(Number), [1985, 1990, 2030, 2063, 2085]);
     assert.deepEqual(allValues(null), {});
+  });
+});
+
+describe("typicalOf", () => {
+  it("takes the year nearest the weighted mean of a climate of the future", () => {
+    const values = { 2050: 26, 2060: 28, 2070: 30 };
+    // Weighted mean 27.5: 2060 (28) is nearest.
+    assert.deepEqual(typicalOf(values, { 2050: 0.5, 2060: 0.25, 2070: 0.25 }), { year: 2060, value: 28, mean: 27.5 });
+    assert.equal(typicalOf(values, { 2050: 0.5, 2060: 0.25, 2070: 0.25 }, 2060).year, 2050);
+    assert.equal(typicalOf(values, {}), null);
   });
 });
 

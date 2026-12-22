@@ -5,7 +5,8 @@
  * 1. The next season, same place (the previous one when the next is not served).
  * 2. A typical season of another period: for a simulated season, the year of
  *    1991-2020 whose mean of the daily maximum is nearest the mean of the 30
- *    years; for an observed one, the same in 2071-2100.
+ *    years; for an observed one, the same in the 2070s (22/12/2026: a decade,
+ *    its years weighted as the draw, `typicalOf`).
  * 3. The record here: the hottest season of the future climate (the coldest of
  *    the old climate in winter), or its extreme day when the page shows that
  *    record already.
@@ -59,6 +60,30 @@ export function typical(values, first, last, shown = null) {
     if (year === shown) continue;
     const gap = Math.abs(values[year] - mean);
     if (best === null || gap <= best.gap) best = { year, gap };
+  }
+  return best && { year: best.year, value: values[best.year], mean };
+}
+
+/** The decade whose typical season an observed page offers (22/12/2026). */
+export const TYPICAL_DECADE = "d2070";
+
+/**
+ * The typical season of a climate of the future: the year whose value is
+ * nearest the mean of its years weighted as the draw (the heavier one on a
+ * tie), never `shown`. `{ year, value, mean }`, or null without values.
+ */
+export function typicalOf(values, weights, shown = null) {
+  const years = Object.keys(weights ?? {}).map(Number).filter((y) => values[y] !== undefined);
+  const mass = years.reduce((sum, y) => sum + weights[y], 0);
+  if (!years.length || mass <= 0) return null;
+  const mean = years.reduce((sum, y) => sum + weights[y] * values[y], 0) / mass;
+  let best = null;
+  for (const year of years) {
+    if (year === shown) continue;
+    const gap = Math.abs(values[year] - mean);
+    if (best === null || gap < best.gap || (gap === best.gap && weights[year] > weights[best.year])) {
+      best = { year, gap };
+    }
   }
   return best && { year: best.year, value: values[best.year], mean };
 }

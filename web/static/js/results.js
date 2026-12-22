@@ -57,7 +57,8 @@ import { dominantSeason, rangeOf, yearsFor } from "./season.js";
 import { content as shareCard } from "./sharecard.js";
 import { wireShare } from "./sharing.js";
 import {
-  allValues, degrees, nextSeason, previousSeason, recordPick, recordWords, typical, typicalSpan,
+  allValues, degrees, nextSeason, previousSeason, recordPick, recordWords, typical, TYPICAL_DECADE, typicalOf,
+  typicalSpan,
 } from "./suggest.js";
 import { figures as summaryFigures, heading as summaryHeading, snowFigure, standing } from "./summary.js";
 
@@ -1360,7 +1361,7 @@ function isObserved(range, config) {
  * `{ href, range }`. The kind and the day of the page are left behind, unless
  * given.
  */
-function seasonLink(config, name, year, { kind = null, epoch = null, day = null } = {}) {
+function seasonLink(config, name, year, { kind = null, epoch = null, day = null, level = null } = {}) {
   const range = rangeOf(name, year, asked.latitude);
   if (!range || refuse(range, config)) return null;
   const next = new URLSearchParams(query);
@@ -1372,6 +1373,8 @@ function seasonLink(config, name, year, { kind = null, epoch = null, day = null 
     next.set("epoque", epoch);
   }
   if (day) next.set("jour", day);
+  // A season of a climate of the future without a kind (22/12/2026): its climate kept.
+  if (level && !kind) next.set("epoque", level);
   return { href: `/resultats?${publicQuery(next)}`, range };
 }
 
@@ -1390,27 +1393,38 @@ async function suggestions(config) {
   const here = year !== null ? values[year] : undefined;
 
   if (year !== null) {
-    // 1. The next season, or the previous one when the next is not served.
+    // A season of a climate of the future is named by its climate, not by the
+    // year of the run (22/12/2026); the cards keep that climate.
+    const levelEpoch = shownLevel && config.epochs.find((e) => e.id === shownLevel);
+    const inLevel = (y) => Boolean(levelEpoch?.years.includes(y));
+
+    // 1. The next season, or the previous one when the next is not served: in
+    // the same climate, the season that follows in the run, when it is one of its.
     for (const [step, kicker] of [[nextSeason, w.next], [previousSeason, w.previous]]) {
       const other = step(shownSeason, year);
-      const link = other && seasonLink(config, other.season, other.year);
+      if (other && shownLevel && !inLevel(other.year)) continue;
+      const link = other && seasonLink(config, other.season, other.year, { level: shownLevel });
       if (!link) continue;
       cards.push({
         kicker,
-        title: summaryHeading(other.season, link.range.start, link.range.end, asked.place),
+        title: summaryHeading(other.season, link.range.start, link.range.end, asked.place, shownLevel),
         href: link.href,
       });
       break;
     }
 
-    // 2. A typical season of the other period.
-    const [first, last] = typicalSpan(isObserved(asked, config));
-    const pick = typical(values, first, last, year);
-    const link = pick && seasonLink(config, shownSeason, pick.year);
+    // 2. A typical season of the other period: 1991-2020 for a simulated
+    // season, the 2070s for an observed one.
+    const observed = isObserved(asked, config);
+    const decade = observed && config.epochs.find((e) => e.id === TYPICAL_DECADE);
+    const [first, last] = typicalSpan(observed);
+    const pick = decade ? typicalOf(values, decade.weights, year) : typical(values, first, last, year);
+    const link = pick && seasonLink(config, shownSeason, pick.year, { level: decade ? decade.id : null });
     if (link) {
+      const singular = texts.summary.seasons[shownSeason][0];
       cards.push({
-        kicker: w.typical(texts.summary.seasons[shownSeason][0], first, last),
-        title: summaryHeading(shownSeason, link.range.start, link.range.end, asked.place),
+        kicker: decade ? w.typicalLevel(singular, decade.id) : w.typical(singular, first, last),
+        title: summaryHeading(shownSeason, link.range.start, link.range.end, asked.place, decade ? decade.id : null),
         line: w.meanMaximum(degrees(pick.value)) + (here === undefined ? "" : w.against(degrees(here))),
         href: link.href,
       });
@@ -1425,7 +1439,8 @@ async function suggestions(config) {
         kicker,
         title: record.day
           ? w.dayTitle(present.fullDate(record.day), asked.place)
-          : summaryHeading(shownSeason, recordLink.range.start, recordLink.range.end, asked.place),
+          : summaryHeading(shownSeason, recordLink.range.start, recordLink.range.end, asked.place,
+            record.epoch === "old" ? null : record.epoch),
         line,
         href: recordLink.href,
       });
@@ -1445,10 +1460,12 @@ async function suggestions(config) {
       debut: asked.start,
       fin: asked.end,
     });
+    // The same season of the run elsewhere, in the same climate (22/12/2026).
+    if (shownLevel) address.set("epoque", shownLevel);
     cards.push({
       kicker: w.elsewhere,
       title: whole
-        ? summaryHeading(shownSeason, asked.start, asked.end, city.name)
+        ? summaryHeading(shownSeason, asked.start, asked.end, city.name, shownLevel)
         : `${city.name}, ${range.textContent}`,
       line: value === null || value === undefined
         ? ""
