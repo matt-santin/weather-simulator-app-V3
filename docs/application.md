@@ -8,7 +8,7 @@ Le site de la V1 (formulaire, page de résultats, documentation), branché sur l
 |---|---|---|
 | 1970-2025 | ERA5 ; températures : E-OBS (ERA5-Land ou ERA5 là où il manque) | réanalyse et observations |
 | 2026 | rien : « Données indisponibles » | |
-| 2027-2100 | CORDEX corrigé (`docs/correction.md`) : MPI-ESM1-2-HR / ICON-CLM, EUR-12, SSP3-7.0 | simulation, avec avertissement |
+| 2027-2100 | CORDEX corrigé (`docs/correction.md`) : MPI-ESM1-2-HR / ICON-CLM, EUR-12, SSP3-7.0 (et SSP5-8.5 depuis le 17/12/2026), proposé par décennie (section 29) | simulation, avec avertissement |
 
 - Une recherche porte sur 92 jours au plus, à l'intérieur d'une seule période. Une plage qui touche 2026, ou qui chevauche 2025 et 2026, est refusée entière.
 - Hors du domaine CORDEX : « Lieu hors de la zone couverte (Europe) ».
@@ -142,7 +142,7 @@ Limite visible : une marche entre 2025 et 2027, le modèle corrigé étant plus 
 
 ## 8. Cartes
 
-Choix du climat et de l'année : section 28 (curseur des niveaux, années groupées par scénario, 20/12/2026).
+Choix du climat et de l'année : section 29 (décennies, saison tirée, type de saison, 21-22/12/2026) ; avant, section 28.
 
 Page `/cartes`, reliée depuis l'accueil (en haut à droite : contour de l'Europe, « Cartes météos »). Une grandeur, une saison (printemps, été, automne, hiver, bornes du formulaire) et une année, dans l'adresse (`?grandeur=tasmax&saison=summer&annee=2100`, Tx de l'été 2100 par défaut), sur l'Europe. Grandeurs : températures maximales et minimales, précipitations, nébulosité, eau du sol (section 17) ; la page ne propose que celles que le stockage contient (`variables` de `/api/map/cells`).
 
@@ -195,7 +195,7 @@ Après la reconstruction sur E-OBS, contre le serveur local :
 
 ## 11. Formulaire : une année ou un type de saison
 
-Les époques de 30 ans décrites ici sont remplacées par les niveaux de réchauffement (section 28, 17-20/12/2026) ; le reste de la section vaut toujours (types, records, jours extrêmes, critère de classement).
+Les époques de 30 ans décrites ici sont remplacées par les niveaux de réchauffement (section 28, 17-20/12/2026), puis par les décennies (section 29, 21/12/2026), classées avec les poids du tirage ; le reste de la section vaut toujours (types, records, jours extrêmes, critère de classement).
 
 Depuis le 04/11/2026, l'accueil propose, sous l'étiquette « Période », deux modes après le lieu : « Choisir une année » (une saison et une année ; « Saison entière » jusqu'au 05/11/2026) et « Choisir un type de saison », qui remplace la plage de dates. Les deux écrivent `debut` et `fin`, champs cachés : l'adresse de la page de résultats ne change pas, et une adresse écrite à la main avec d'autres dates fonctionne toujours.
 
@@ -513,6 +513,8 @@ Comparé à Open-Meteo sur 20 recherches (Szetlew, Chamrousse, Munich, München,
 
 Le futur n'est plus servi par époque de 30 ans (section 11) mais par niveau de réchauffement mondial : une saison du futur est une saison d'une année de la simulation dont l'Europe a le climat de ce niveau, quelle que soit sa date.
 
+Depuis le 21/12/2026, le visiteur choisit une décennie (section 29). Les niveaux et leurs années ci-dessous restent la base des décennies ; « Dates annoncées », « Pages » et la documentation de cette section décrivent l'état du 17 au 21/12/2026.
+
 ### Les niveaux
 
 | Niveau (`epoque`) | Monde, par rapport à 1850-1900 | Cible européenne, par rapport à 1976-2005 | Années SSP3-7.0 | Années SSP5-8.5 |
@@ -554,3 +556,67 @@ Le futur n'est plus servi par époque de 30 ans (section 11) mais par niveau de 
 - Climats de Köppen-Geiger : le nom du cran tient sur une ligne, la mention (« Observé », « Climat actuel », « Simulé ») dessous ; en fin de lecture, retour au premier cran et arrêt. Correspondance des niveaux avec les crans de la page (`NOTCH_OF`, `web/static/js/climates.js`) : `p2` w20, `p25` w26, `p3` w30, `p35` w34, `p4` w40, au cran de cible européenne la plus proche.
 
 - Documentation (20/12/2026) : sommaire en tête ; barre sombre des autres pages en haut, « Météo 2100 » vers l'accueil et « ← Page précédente », écrit par le serveur (`back_link`, `src/app/api/app.py`) quand l'en-tête Referer désigne une page du site sur le même hôte (accueil, résultats, cartes, climats, mentions légales), adresse échappée ; sinon le lien reste caché. La page reste sans script.
+
+## 29. Décennies (21-22/12/2026)
+
+Le visiteur ne choisit plus un niveau de réchauffement (section 28) mais une décennie, des années 2030 aux années 2090, puis « le monde d'après ». Les niveaux restent la structure interne : chaque année servie garde son niveau (`src/app/niveaux.csv`), une décennie est un mélange pondéré d'années de plusieurs niveaux. Données servies inchangées. Commits `abba07c` et suivants sur la branche `niveaux`.
+
+### Trajectoire de référence
+
+- Politiques climatiques en vigueur en 2025 : scénario Medium de ScenarioMIP-CMIP7 (van Vuuren et al. 2026, GMD 19, 2627-2656, doi:10.5194/gmd-19-2627-2026). Choix du 21/12/2026.
+- Réchauffement mondial par FaIR 2.2, ensemble calibré de 841 membres, lancé par le code de l'article (Zenodo 20713582) dans `~/Projets_data/VirtualEnv/fair_cmip7`. Sortie et provenance : `data/cmip7/` (`PROVENANCE.md`, hors git). Contrôle : la médiane MAGICC du fichier officiel (Zenodo 19825038) est plus froide de 0,1 à 0,15 °C.
+- `figures/niveaux/cmip7_medium.py` écrit `cmip7_medium.png`, `cmip7_medium.csv` (centiles 1850-2300), `cmip7_medium_dates.csv` (années d'atteinte des niveaux, plus affichées) et `web/static/geo/rechauffement.json` (médiane, 17-83 %, 5-95 % de 1960 à 2100, et la température mondiale observée : ERA5 annuel de Copernicus, écart à 1850-1900, `data/c3s/PROVENANCE.md`).
+- Au-delà de 2100, prolongement conventionnel du code de l'article : CO2 fossile en baisse linéaire de 32,9 Gt en 2100 à zéro vers 2250, méthane constant. Médiane 4,12 °C en 2300 (3,13 à 5,40), stable vers 4,1 °C jusqu'en 2500.
+
+### Table des décennies
+
+`figures/niveaux/decennies.py` écrit `src/app/decennies.csv` (`id`, `monde`, `bas`, `haut`, `scenario`, `annee`, `poids`, `niveau` ; 646 lignes) et `decennies.png`. Déterministe.
+
+- Équivalent mondial d'une année : son niveau européen lissé sur 21 ans (`data/niveaux/groupes.csv`, `niveau_annee`), converti par la correspondance Europe / monde des cibles des niveaux (Atlas du GIEC, médiane CMIP6), linéaire et prolongée au-delà des bouts.
+- Poids : pour chaque membre de FaIR entre les centiles 5 et 95 au milieu de la décennie (2035 … 2095), les années servies dont l'équivalent mondial est à ±0,15 K de son réchauffement (la plus proche à défaut) se partagent un poids égal. 2100 est rattachée aux années 2090.
+- `monde`, `bas`, `haut` : médiane et 17-83 % de FaIR au milieu de la décennie.
+- Monde d'après (`p4`) : les 12 années du niveau +4 °C (toutes SSP5-8.5), poids égaux ; `monde` de FaIR en 2300.
+
+| Décennie | Monde, médiane (17-83 %) | Années (SSP3-7.0 / SSP5-8.5) | Nombre effectif | Origine des tirages (%) |
+|---|---|---|---|---|
+| `d2030` | 1,67 (1,45-1,94) | 61 (32 / 29) | 55 | actuel 72, +2 28 |
+| `d2040` | 1,93 (1,63-2,24) | 89 (49 / 40) | 68 | actuel 37, +2 46, +2,5 17 |
+| `d2050` | 2,14 (1,81-2,55) | 102 (57 / 45) | 73 | actuel 15, +2 42, +2,5 39, +3 4 |
+| `d2060` | 2,35 (1,97-2,80) | 93 (53 / 40) | 78 | actuel 5, +2 31, +2,5 46, +3 19 |
+| `d2070` | 2,57 (2,12-3,06) | 98 (59 / 39) | 77 | +2 21, +2,5 43, +3 31, +3,5 5 |
+| `d2080` | 2,75 (2,26-3,30) | 94 (57 / 37) | 77 | +2 11, +2,5 38, +3 35, +3,5 14, +4 1 |
+| `d2090` | 2,91 (2,39-3,56) | 97 (52 / 45) | 78 | +2 5, +2,5 33, +3 36, +3,5 20, +4 6 |
+| `p4` | 4,12 (3,13-5,40) | 12 (0 / 12) | 12 | +4 100 |
+
+Nombre effectif : 1 / somme des poids au carré. Une même année peut appartenir à deux décennies voisines, avec des poids différents.
+
+### Serveur
+
+- `src/app/levels.py` : lit `decennies.csv` ; `Level(id, world, low, high, years, weights, levels)`, poids renormalisés sur les scénarios servis, décennies triées puis `p4`.
+- `src/app/api/kinds.py` : époques servies = l'ancien climat (`old`, pour les suggestions d'hiver) puis les décennies ; `DEFAULT = "d2050"`. Classement pondéré (`split`) : une année est « fraîche » ou « chaude » tant que le poids cumulé avant elle plus la moitié du sien reste sous 20 % du total, une année au moins ; à poids égaux, `round(0,2 × n)` comme avant. Écart à 1976-2005 (`shift`) : moyenne pondérée. Records et jours extrêmes : sur toutes les années de la décennie, même de poids faible (décision du 21/12/2026).
+- `/api/config` et `/api/kinds` (`KindsEpoch`, `src/app/api/contract.py`) : `world`, `low`, `high`, `weights`, `levels` (niveau de chaque année).
+- `src/app/api/share.py` : titres « Été, années 2060, à Lyon », « …, monde d'après, … ».
+
+### Navigateur
+
+- Tirage pondéré : `pick(years, weights)` dans `web/static/js/kinds.js`, utilisé par `draw`, `drawAnother` et les tirages sans type.
+- Choix d'une saison commun : `web/static/js/periodform.js` (22/12/2026) : `wireKind` (saison, type, cases record / jour extrême), `wireClimate` (curseur des climats, réchauffement à droite), `drawSeason` (classement `/api/kinds` au lieu, puis tirage), `periodFrame` (forme compacte), `simulationYears` et `simulationPicker`.
+- Accueil, « Météo future » : curseur 2030 … 2090, « Après », sur deux tiers de la largeur, piste colorée par le réchauffement médian (`warmingTrack`) ; à droite, le réchauffement en gros (« +2,6 °C ») et « Réchauffement mondial avec les politiques climatiques actuelles, entre +2,1 °C et +3,1 °C. » ; derrière le « ? », la méthode et l'origine de l'écart (réaction du climat). Monde d'après : « Si les politiques actuelles se prolongent, le réchauffement se stabilise vers +4 °C au cours du siècle prochain. Ce serait le climat durable du monde. »
+- Résultats :
+  - phrase sous le titre : « Un été chaud tiré au hasard dans les années 2070, ici dans un monde à +2,5 °C. » (niveau de l'année tirée) ;
+  - titre sans menus ; dessous, cadre replié « Changer de saison » sur une ligne : climat (passé, décennies avec leur réchauffement médian, monde d'après), saison, année (passé) ou type (futur, records et jours extrêmes compris), « Afficher la météo » ; même tirage que l'accueil (`offerChange`) ; boutons « Le même été dans un autre climat » retirés ; bouton « Tirer un autre été » gardé ;
+  - « Simulation : 2066, SSP3-7.0 » en petit sous la phrase : liste de toutes les années de la simulation, groupées par scénario ; l'année choisie s'ouvre dans la décennie où elle pèse le plus, sans type ;
+  - graphe « Une autre période » refait : réchauffement mondial 1960-2100 (médiane, 17-83 %, 5-95 %, en bleu), points observés (ERA5, C3S), une colonne par décennie (médiane et 17-83 %), « Après » à droite ; un clic sur une année passée ou une décennie ouvre la même saison (`web/static/js/trajectory.js`) ;
+  - graphe des journées : « Comparer à » ajoute les Tx et Tn d'une autre saison en tirets (année passée, ou saison tirée dans une décennie), posées par jour et mois, légende à côté de la liste (`offerOther`, `chart.js` option `other`).
+- Cartes : curseur Passé, 2030 … 2090, Après, étiquettes inclinées ; pour le futur, pas de liste d'années : saison tirée selon les poids parmi toutes les années de la décennie, phrase du tirage, lien « Une autre saison », mention « Simulation : … » cliquable ; « Type de saison » (au hasard, frais, normal, chaud, records, jours extrêmes) classé au lieu de la carte, sinon au dernier point cliqué, grisé sans lieu ; `type` transmis entre cartes et résultats (`mapHref`, `resultsHref`). Sélection de 15 années représentatives par décennie essayée puis retirée le 22/12/2026.
+- Climats (Köppen) : curseur Passé (périodes observées), 2030 … 2090, Après ; chaque décennie montre la carte précalculée (`koppen.json`, pas de 0,2 °C) la plus proche de son réchauffement médian ; images par niveau retirées.
+- « À voir aussi » : record de chaleur des années 2090 (`FUTURE_RECORD`, `web/static/js/suggest.js`).
+
+### Documentation publique (22/12/2026)
+
+`web/pages/documentation.html` réécrite : « Le futur, décennie par décennie » (trajectoire, années, tirage, monde d'après, année de la simulation), sources et correction réunies, méthodes sorties des limites, « Situer une saison », « Les cartes » avec la validation Köppen, limites revues, sources complétées (CMIP7, FaIR, température mondiale C3S avec la mention « Generated using Copernicus Climate Change Service information »). Figures `doc_rechauffement.webp` et `doc_decennies.webp` écrites par `figures/niveaux/doc_decennies.py` ; `doc_paquets.webp` et `doc_trajectoires.webp` retirées (leurs scripts les écrivent encore).
+
+### Restes
+
+- Fichiers et textes de niveaux qui ne servent plus au visiteur : `cmip7_medium_dates.csv`, la sortie publique de `paquets.py` et `trajectoires.py`.
+- Calendrier commun SSP3-7.0 / SSP5-8.5 : question encore ouverte (section 28).
