@@ -64,6 +64,17 @@ Envoyés : `point.zarr` sans `era5/psl` ni `cordex/psl` (jamais lus), `map.zarr`
 - Le site seulement : `ssh root@<adresse> systemctl stop meteo2100` (`start` pour le relancer).
 - Tout : supprimer l'instance, le volume et l'IP dans la console Scaleway. Une instance éteinte n'est plus facturée pour le calcul, mais le volume et l'IP le restent. Rien n'est perdu : le code est sur GitHub, les données sur le Mac et le LaCie.
 
+## Branche `niveaux` (décennies), non déployée
+
+Au 22/12/2026, le site en ligne sert `main`. La branche `niveaux` (`docs/application.md`, sections 28 et 29) lit en plus deux stockages SSP5-8.5, hors de `data/serve`, que `deploy/envoyer.sh` n'envoie pas :
+
+| Stockage | Taille | Rôle |
+|---|---|---|
+| `data/niveaux/point585.zarr` | 33 Go | séries des années SSP5-8.5 (`WSA_STORE585`) |
+| `data/niveaux/map585.zarr` | 7,5 Go | cartes des années SSP5-8.5 (`WSA_MAP_STORE585`) |
+
+Le volume de 100 Go a 6,5 Go libres : la mise en ligne demande un volume plus grand ou un second volume, et l'envoi de ces deux stockages. Choix à faire avant tout déploiement de la branche.
+
 ## Limites et journal
 
 - nginx : API 10 appels par seconde et par adresse IP (rafale de 40), cartes 2 par seconde (rafale de 12), 20 connexions à la fois ; au-delà, réponse 429.

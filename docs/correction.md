@@ -2,7 +2,7 @@
 
 Correction de biais des 14 variables CORDEX (EUR-11, ICHEC-EC-EARTH r12i1p1 / SMHI-RCA4, `historical` puis `rcp_4_5`) contre la réanalyse ERA5, pour 1970-2100. Code dans `src/correction/`.
 
-Ce document décrit la correction de EC-EARTH / RCA4, celle que sert le site. Ce couple sera remplacé par MPI-ESM1-2-HR / ICON-CLM (EUR-12, SSP3-7.0, `docs/choix_modele_cmip6.md`), téléchargé le 7/10/2026. La même chaîne lui a été appliquée les 7 et 8/10/2026, calibrée sur 1970-2014 : section 10. Les sections 1 à 9 décrivent RCA4, sauf mention contraire.
+Les sections 1 à 9 décrivent la correction d'EC-EARTH / RCA4, servi jusqu'au 10/10/2026, sauf mention contraire. Le site sert depuis MPI-ESM1-2-HR / ICON-CLM (EUR-12, SSP3-7.0, `docs/choix_modele_cmip6.md`), corrigé par la même chaîne calibrée sur 1970-2014 (section 10), ses températures contre E-OBS depuis le 13/10/2026 (section 11), et aussi sous SSP5-8.5 depuis le 10/12/2026 (section 13). Exemple public de la correction (Paris, Tn de juillet) : `figures/niveaux/doc_correction.py`, `docs/application.md` section 29.
 
 Le code est en deux dossiers (réorganisé le 15/10/2026) :
 - `src/correction/`, la chaîne de production : simulations (`models.py`), remappage (`remap.py`), référence des températures (`reference.py`), correction par quantiles à 0,25° (`qdm.py`) et à 0,1° (`qdm010.py`), variables dérivées (`derive.py`) ;
