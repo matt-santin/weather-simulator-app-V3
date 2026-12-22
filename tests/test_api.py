@@ -387,8 +387,6 @@ def test_the_config_serves_the_epochs(client: TestClient) -> None:
     worlds = [e["world"] for e in config["epochs"][1:]]
     assert worlds == sorted(worlds) and 1.5 < worlds[0] < 2 and 2.5 < worlds[-1] < 3.2
     assert all(e["low"] < e["world"] < e["high"] for e in config["epochs"][1:])
-    # Fifteen representative years a decade for the map page (22/12/2026), among its own.
-    assert all(set(e["shown"]) <= set(e["years"]) and 0 < len(e["shown"]) <= 15 for e in config["epochs"][1:])
     assert config["epochs_default"] == "d2050"
 
 

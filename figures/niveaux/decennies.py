@@ -17,13 +17,8 @@ réchauffement, 2100 comprise.
 Dernier cran, « le monde d'après » (id p4) : les années du niveau +4 °C, poids égaux ; réchauffement médian et
 fourchette 17-83 % de FaIR en 2300 (le scénario Medium prolongé se stabilise vers +4 °C).
 
-Vitrine (22/12/2026) : VITRINE années par décennie, celles que la liste de la page des cartes propose (le tirage garde
-toutes les autres) : les années classées par équivalent mondial, une à chaque tranche de 1/VITRINE du poids cumulé,
-celle du milieu de la tranche ; elles reproduisent la répartition de la décennie. Toutes les années du monde d'après.
-
-Écrit src/app/decennies.csv (id, monde, bas, haut, scenario, annee, poids, niveau, vitrine ; monde, bas, haut :
-médiane et 17-83 % du réchauffement mondial au milieu de la décennie ; vitrine : 1 pour une année de la liste des
-cartes) et figures/niveaux/decennies.png (poids par année).
+Écrit src/app/decennies.csv (id, monde, bas, haut, scenario, annee, poids, niveau ; monde, bas, haut : médiane et
+17-83 % du réchauffement mondial au milieu de la décennie) et figures/niveaux/decennies.png (poids par année).
 """
 import sys
 from pathlib import Path as P
@@ -47,7 +42,6 @@ FIG = ROOT / "figures" / "niveaux" / "decennies.png"
 DECENNIES = range(2030, 2100, 10)
 TOL = 0.15  # K ; ±0,1 et ±0,25 K donnent des poids voisins (contrôle du 21/12/2026)
 APRES = 2300  # le monde d'après : réchauffement de FaIR à cette date
-VITRINE = 15
 # Cibles européennes (K, au-dessus de 1976-2005) des niveaux mondiaux (°C, au-dessus de 1850-1900).
 EUROPE = [1.38, 2.111, 2.747, 3.340, 3.949, 4.700]
 MONDE = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0]
@@ -85,22 +79,17 @@ def main():
             w[m] += 1 / m.sum()
         w /= w.sum()
         p17, p50, p83 = np.quantile(t, [0.17, 0.5, 0.83])
-        garde = np.flatnonzero(w > 0)
-        ordre = garde[np.lexsort((g.annee.values[garde], g.equivalent.values[garde]))]
-        cumul = np.cumsum(w[ordre])
-        vitrine = {int(ordre[min(np.searchsorted(cumul, (j + 0.5) / VITRINE), len(ordre) - 1)]) for j in range(VITRINE)}
-        for k in garde:
+        for k in np.flatnonzero(w > 0):
             r = g.iloc[k]
             lignes.append({"id": f"d{d}", "monde": round(p50, 2), "bas": round(p17, 2), "haut": round(p83, 2),
                            "scenario": r.scenario, "annee": int(r.annee), "poids": round(float(w[k]), 6),
-                           "niveau": r.id, "vitrine": int(k in vitrine)})
+                           "niveau": r.id})
     t = a[ans == APRES][0]
     p17, p50, p83 = np.quantile(t, [0.17, 0.5, 0.83])
     p4 = site[site.id == "p4"]
     for r in p4.itertuples():
         lignes.append({"id": "p4", "monde": round(p50, 2), "bas": round(p17, 2), "haut": round(p83, 2),
-                       "scenario": r.scenario, "annee": int(r.annee), "poids": round(1 / len(p4), 6), "niveau": "p4",
-                       "vitrine": 1})
+                       "scenario": r.scenario, "annee": int(r.annee), "poids": round(1 / len(p4), 6), "niveau": "p4"})
     out = pd.DataFrame(lignes)
     out["_ordre"] = out.id.map(lambda v: int(v[1:]) if v.startswith("d") else 9999)
     out = out.sort_values(["_ordre", "scenario", "annee"]).drop(columns="_ordre")
@@ -110,10 +99,8 @@ def main():
     ordre = ["actuel", "p2", "p25", "p3", "p35", "p4"]
     for id_, d in out.groupby("id", sort=False):
         part = d.groupby("niveau").poids.sum().reindex(ordre).dropna() * 100
-        vit = d[d.vitrine == 1].groupby("niveau").size().reindex(ordre).dropna().astype(int)
         print(f"{id_:6s} monde {d.monde.iloc[0]:.2f} ({d.bas.iloc[0]:.2f}-{d.haut.iloc[0]:.2f}) ; {len(d):3d} années, "
-              f"effectif {1 / (d.poids ** 2).sum():5.1f} ; " + " ".join(f"{k} {v:.0f}" for k, v in part.items() if v >= 0.5)
-              + " ; vitrine " + " ".join(f"{k} {v}" for k, v in vit.items()))
+              f"effectif {1 / (d.poids ** 2).sum():5.1f} ; " + " ".join(f"{k} {v:.0f}" for k, v in part.items() if v >= 0.5))
 
     fig, axes = plt.subplots(len(DECENNIES), 1, figsize=(10, 12), dpi=120, sharex=True)
     couleurs = dict(zip(ordre, ["#3f9b4f", "#a8c23a", "#f0c419", "#ec8a1c", "#c8361d", "#6e0f12"]))

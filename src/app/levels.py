@@ -38,7 +38,6 @@ class Level:
     years: tuple[int, ...]  # years of the site: SSP5-8.5 ones shifted by SHIFT
     weights: dict[int, float]  # year of the site to its weight, summing to one
     levels: dict[int, str]  # year of the site to the warming level it belongs to (niveaux.csv)
-    shown: tuple[int, ...] = ()  # the years the list of the map page offers (decennies.py, vitrine)
     tracc: int | None = None  # kept for the contract; no climate has one since 21/12/2026
 
     @property
@@ -65,7 +64,6 @@ def read(table: Path = TABLE) -> tuple[Level, ...]:
             years=tuple(sorted(site)),
             weights={y: float(r["poids"]) / total for y, r in sorted(site.items())},
             levels={y: r["niveau"] for y, r in sorted(site.items())},
-            shown=tuple(y for y, r in sorted(site.items()) if r.get("vitrine") == "1"),
         ))
     return tuple(sorted(out, key=lambda level: level.decade or 10_000))
 

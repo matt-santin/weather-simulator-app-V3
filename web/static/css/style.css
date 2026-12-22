@@ -3723,6 +3723,20 @@ body.maps {
   margin: 0;
 }
 
+/* Where the season of a climate of the future was drawn, and another draw (22/12/2026). */
+.maps-draw {
+  display: grid;
+  gap: calc(var(--space) * 1.5);
+  justify-items: start;
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.maps-draw[hidden],
+.maps-field[hidden] {
+  display: none;
+}
+
 .maps-check label {
   display: inline-flex;
   gap: calc(var(--space) * 1.5);

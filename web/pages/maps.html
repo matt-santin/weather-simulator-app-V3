@@ -57,9 +57,15 @@
             <input type="range" id="maps-epoch" min="0" max="0" step="1" value="0" />
             <span id="maps-epoch-ticks" class="epoch-ticks"></span>
           </div>
-          <p class="maps-field">
+          <!-- The year: chosen in the past, drawn by weight in a climate of the
+               future (22/12/2026, maps.js fillYears), the select then hidden. -->
+          <p id="maps-year-field" class="maps-field">
             <label for="maps-year" data-text="maps.year"></label>
             <select id="maps-year" name="annee"></select>
+          </p>
+          <p id="maps-draw" class="maps-draw" hidden>
+            <span id="maps-draw-text"></span>
+            <button type="button" id="maps-redraw" class="link" data-text="maps.redraw"></button>
           </p>
           <p id="maps-isobars-field" class="maps-check" hidden>
             <label>

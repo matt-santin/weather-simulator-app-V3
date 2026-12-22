@@ -720,10 +720,11 @@ export const texts = {
     // The first notch of the slider of the climates (20/12/2026).
     pastNotch: "Passé",
     levelTitle: (variable, season, level) => `${variable}, ${season.toLowerCase()}, ${level}`,
-    // The years of a climate of the future, grouped by warming level (21/12/2026),
-    // each named by the year of the model and its scenario.
-    levelGroup: (level) => capital(LEVEL_WORLD[level] ?? level),
-    levelYear: (year, scenario) => `${year} (${String(scenario).replace(/^ssp(\d)(\d)(\d)$/, "SSP$1-$2.$3")})`,
+    // A season of a climate of the future, drawn by weight (22/12/2026).
+    drawn: (season, id, level) =>
+      `${season} tiré au hasard dans ${decadeOf(id) ? `les années ${decadeOf(id)}` : "le monde d'après"}` +
+      `${decadeOf(id) && LEVEL_WORLD[level] ? `, ici dans ${LEVEL_WORLD[level]}` : ""}.`,
+    redraw: "Une autre saison",
     levelNote: (year, scenario) =>
       `Saison de l'année ${year} de la simulation (${scenarioOf(scenario)}), une des années possibles de ce ` +
       "climat : une météo plausible, pas une prévision.",

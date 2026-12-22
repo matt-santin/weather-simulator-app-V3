@@ -172,7 +172,6 @@ class EpochInfo(BaseModel):
     high: float | None = None
     weights: dict[int, float] | None = None  # weight of each year in the draw; null: equal weights
     levels: dict[int, str] | None = None  # the warming level each year belongs to
-    shown: list[int] | None = None  # the years the list of the map page offers
 
 
 class SimulationInfo(BaseModel):
@@ -261,8 +260,7 @@ def config(store: StoreDep, map_store: MapStoreDep) -> Config:
         temperature_min_band_edges=list(thresholds.TEMPERATURE_MIN_BAND_EDGES),
         temperature_band_step=thresholds.TEMPERATURE_BAND_STEP_C,
         epochs=[EpochInfo(id=e.id, first=e.first, last=e.last, years=list(e.years), world=e.world, tracc=e.tracc,
-                          low=e.low, high=e.high, weights=e.weights, levels=e.levels,
-                          shown=list(e.shown) if e.shown else None)
+                          low=e.low, high=e.high, weights=e.weights, levels=e.levels)
                 for e in kinds.EPOCHS],
         epochs_default=kinds.DEFAULT,
         map_box=dict(maps.BOX) if map_store is not None else None,

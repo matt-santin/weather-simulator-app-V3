@@ -46,7 +46,7 @@ import {
   climatesHref, elevationOf, insideMap, MAP_LATITUDE, publicQuery, publicYear, resultsHref, servedQuery, servedYear,
 } from "./links.js";
 import { fillNav } from "./nav.js";
-import { epochLabel, isLevel, warmingTrack } from "./kinds.js";
+import { epochLabel, isLevel, pick as drawYear, warmingTrack } from "./kinds.js";
 import { rangeOf } from "./season.js";
 
 /** Europe is northern: the seasons are read at this latitude. */
@@ -64,6 +64,10 @@ const title = document.getElementById("maps-title");
 const variableField = document.getElementById("maps-variable");
 const seasonField = document.getElementById("maps-season");
 const yearField = document.getElementById("maps-year");
+const yearBox = document.getElementById("maps-year-field");
+const drawBox = document.getElementById("maps-draw");
+const drawText = document.getElementById("maps-draw-text");
+const redrawButton = document.getElementById("maps-redraw");
 const epochField = document.getElementById("maps-epoch");
 const epochName = document.getElementById("maps-epoch-name");
 const epochTicks = document.getElementById("maps-epoch-ticks");
@@ -199,6 +203,10 @@ async function boot() {
     load();
   });
   yearField.addEventListener("change", load);
+  redrawButton.addEventListener("click", () => {
+    fillYears(seasonField.value, null, Number(yearField.value));
+    load();
+  });
   isobarsBox.hidden = !state.cells.isobars;
   isobarsField.checked = state.cells.isobars && asked.isobars;
   isobarsField.addEventListener("change", load);
@@ -326,9 +334,6 @@ function fillPeriod({ season, year, epoch }) {
   fillYears(season, year);
 }
 
-/** The warming levels, in the order of the groups of years of a climate. */
-const LEVEL_ORDER = ["actuel", "p2", "p25", "p3", "p35", "p4"];
-
 /** The notches of the slider of the climates: the past, then the decades and the world after. */
 let epochs = [];
 
@@ -372,50 +377,38 @@ function periodOf(range) {
 }
 
 /**
- * The years this season can be shown in: the observed ones, or the
- * representative ones of the climate (21/12/2026: a decade holds years of
- * several warming levels; 22/12/2026: fifteen of them), grouped by level, each
- * named by the year of the model and its scenario. The year kept
- * if it still can, else the last observed one, or the year of the climate that
- * weighs most.
+ * The year of the season. In the past, the observed years in a list, the year
+ * kept if it still can, else the last one. In a climate of the future
+ * (22/12/2026), no list: a year drawn by weight among all those of the climate,
+ * as on the home page, unless the one asked for (a link from a result) is of it;
+ * `not`, the year shown, is left out of a new draw. The select then holds the
+ * year alone, hidden, and a sentence says where it was drawn.
  */
-function fillYears(season, wanted) {
+function fillYears(season, wanted, not = null) {
   const level = shownLevel();
-  const options = [];
+  let years;
   if (level) {
-    // The representative years of the climate (22/12/2026, decennies.py), and the
-    // one asked for when it is not one of them (a link from a result).
-    const offered = level.shown?.length ? level.shown : level.years;
-    const years = level.years.includes(wanted) && !offered.includes(wanted) ? [...offered, wanted] : offered;
-    for (const year of years) {
+    const served = level.years.filter((year) => {
       const range = rangeOf(season, year, LATITUDE);
-      const period = range && periodOf(range);
-      if (period) options.push({ year, model: year - (period.shift ?? 0), scenario: period.scenario });
-    }
-    options.sort((a, b) => LEVEL_ORDER.indexOf(level.levels?.[a.year]) - LEVEL_ORDER.indexOf(level.levels?.[b.year])
-      || a.scenario.localeCompare(b.scenario) || a.model - b.model);
+      return range && periodOf(range);
+    });
+    const others = served.length > 1 ? served.filter((year) => year !== not) : served;
+    years = served.includes(wanted) ? [wanted] : [drawYear(others, level.weights)].filter((y) => y !== null);
   } else {
     const { first, last } = observed();
+    years = [];
     for (let year = first; year <= last; year += 1) {
       const range = rangeOf(season, year, LATITUDE);
-      if (range && periodOf(range)?.origin === "observed") options.push({ year });
+      if (range && periodOf(range)?.origin === "observed") years.push(year);
     }
   }
-  const option = (o) => el("option", {
-    text: level ? texts.maps.levelYear(o.model, o.scenario) : String(o.year), attrs: { value: String(o.year) },
-  });
-  const groups = [...new Set(options.map((o) => level?.levels?.[o.year]))];
-  yearField.replaceChildren(...(level
-    ? groups.map((group) => el(
-      "optgroup",
-      { attrs: { label: texts.maps.levelGroup(group) } },
-      options.filter((o) => level.levels?.[o.year] === group).map(option),
-    ))
-    : options.map(option)));
-  const years = options.map((o) => o.year);
-  const heaviest = level ? [...years].sort((a, b) => (level.weights?.[b] ?? 0) - (level.weights?.[a] ?? 0))[0] : null;
-  const fallback = level ? heaviest : years.at(-1);
-  yearField.value = String(years.includes(wanted) ? wanted : fallback);
+  yearField.replaceChildren(...years.map((year) => el("option", { text: String(year), attrs: { value: String(year) } })));
+  yearField.value = String(years.includes(wanted) ? wanted : years.at(-1));
+  yearBox.hidden = level !== null;
+  drawBox.hidden = level === null;
+  if (level) {
+    drawText.textContent = texts.maps.drawn(texts.season[season], level.id, level.levels?.[years[0]]);
+  }
 }
 
 /** The model year and scenario of the season on screen, for a level. */
