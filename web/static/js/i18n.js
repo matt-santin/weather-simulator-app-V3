@@ -308,12 +308,8 @@ export const texts = {
     dayOnMap: "Voir ce jour sur la carte d'Europe ›",
     loading: "Récupération des données…",
     back: "Nouvelle recherche",
+    // The folded frame under the summary title (22/12/2026), the choice of the home form.
     seasonSwitch: "Changer de saison",
-    // The second menu of the title (20/12/2026): a year of the past, or a climate of the future.
-    whenSwitch: "Changer d'année ou de climat",
-    whenPast: "Passé",
-    whenFuture: "Futur",
-    seasonUnavailable: "données indisponibles",
     daysMore: (n) => `Afficher les ${n} journées`,
     daysLess: "Replier les journées",
     bandLabel: "Les journées, semaine par semaine, du lundi au dimanche. Flèches pour passer d'un jour à l'autre.",
@@ -726,10 +722,23 @@ export const texts = {
     // The first notch of the slider of the climates (20/12/2026).
     pastNotch: "Passé",
     levelTitle: (variable, season, level) => `${variable}, ${season.toLowerCase()}, ${level}`,
-    // A season of a climate of the future, drawn by weight (22/12/2026).
-    drawn: (season, id, level) =>
-      `${season} tiré au hasard dans ${decadeOf(id) ? `les années ${decadeOf(id)}` : "le monde d'après"}` +
-      `${decadeOf(id) && LEVEL_WORLD[level] ? `, ici dans ${LEVEL_WORLD[level]}` : ""}.`,
+    // A season of a climate of the future, drawn by weight (22/12/2026); of a
+    // kind, ranked at a place: "Été chaud à Lyon, tiré au hasard dans les
+    // années 2070", "Record de chaleur des années 2070 à Lyon".
+    drawn: (season, id, level, kind = null, place = null) => {
+      const climate = decadeOf(id) ? `les années ${decadeOf(id)}` : "le monde d'après";
+      const world = decadeOf(id) && LEVEL_WORLD[level] ? `, ici dans ${LEVEL_WORLD[level]}` : "";
+      if (!kind) return `${season} tiré au hasard dans ${climate}${world}.`;
+      const where = place ? ` à ${place}` : "";
+      if (["cool", "normal", "warm"].includes(kind.id)) {
+        return `${season} ${kind.label.toLowerCase()}${where}, tiré au hasard dans ${climate}${world}.`;
+      }
+      return `${kind.label} ${decadeOf(id) ? `des années ${decadeOf(id)}` : "du monde d'après"}${where}${world}.`;
+    },
+    kind: "Type de saison",
+    kindAny: "Au hasard",
+    kindNoPlace: "Cliquez sur la carte pour choisir le lieu où classer les saisons.",
+    kindAt: (place) => `Saisons classées à ${place}.`,
     redraw: "Une autre saison",
     // The year of the simulation, small, to find a season again (22/12/2026).
     model: (year, scenario) => simulationTag(year, scenario),

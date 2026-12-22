@@ -57,6 +57,13 @@
             <input type="range" id="maps-epoch" min="0" max="0" step="1" value="0" />
             <span id="maps-epoch-ticks" class="epoch-ticks"></span>
           </div>
+          <!-- The kind of a season of the future (22/12/2026), ranked at the place
+               of the map, as on the home form: none without a place. -->
+          <p id="maps-kind-field" class="maps-field" hidden>
+            <label for="maps-kind" data-text="maps.kind"></label>
+            <select id="maps-kind"></select>
+            <span id="maps-kind-note" class="model-tag"></span>
+          </p>
           <!-- The year: chosen in the past, drawn by weight in a climate of the
                future (22/12/2026, maps.js fillYears), the select then hidden. -->
           <p id="maps-year-field" class="maps-field">

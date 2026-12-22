@@ -51,7 +51,8 @@ import {
   elevationOf, insideMap, MAP_LATITUDE, mapHref, publicQuery, seasonOfDay, seasonYear, servedQuery,
 } from "./links.js";
 import { fillNav } from "./nav.js";
-import { DRAWN, dayOf, draw, drawAnother, isLevel, kindLabels, kindsOf, pick } from "./kinds.js";
+import { DRAWN, drawAnother, isLevel, kindLabels, kindsOf, pick } from "./kinds.js";
+import { DrawRefused, drawSeason, periodFrame } from "./periodform.js";
 import { dominantSeason, rangeOf, yearsFor } from "./season.js";
 import { content as shareCard } from "./sharecard.js";
 import { wireShare } from "./sharing.js";
@@ -220,17 +221,6 @@ function showKind(config) {
 }
 
 /**
- * The four seasons of the year shown, for the menu on the season word of the
- * summary title: `{ name, label, href, current }`, `href` null for a season
- * without data. Each opens the same place on that season of the same year
- * (the winter of a year runs into the next, as on the home form); the kind it
- * was drawn as and the extreme day are left behind: a record summer says
- * nothing of the autumn after it. Null unless a whole season is shown: dates
- * written by hand get no menu.
- */
-let otherSeasons = null;
-
-/**
  * The warming level the season shown belongs to (?epoque, written by the home
  * form), or null: then the page reads the year as before. A level only when the
  * year of the season is one of the level's own.
@@ -260,33 +250,10 @@ function trajectories() {
   return trajectoryData;
 }
 
-/**
- * The same season in another climate: a season of `target` drawn as `kind`
- * (its extreme day with it), or any season of it when there is no kind; the
- * button stays off when there is none.
- */
-async function drawInLevel(config, target, kind, button) {
-  const season = document.body.dataset.season;
-  button.disabled = true;
-  try {
-    const answer = await seasonKinds(asked);
-    const ranked = answer.epochs.find((e) => e.id === target.id);
-    const year = kind ? draw(ranked, kind) : anotherOf(ranked?.years ?? target.years, null, ranked?.weights ?? target.weights);
-    const range = year === null ? null : rangeOf(season, year, asked.latitude);
-    if (!range || refuse(range, config)) throw new Error("no season");
-    const next = new URLSearchParams(query);
-    next.set("debut", range.start);
-    next.set("fin", range.end);
-    next.set("epoque", target.id);
-    if (kind) next.set("type", kind);
-    else next.delete("type");
-    const day = kind ? dayOf(ranked, kind) : null;
-    if (day) next.set("jour", day);
-    else next.delete("jour");
-    window.location.assign(`/resultats?${publicQuery(next)}`);
-  } catch {
-    button.disabled = true;
-  }
+/** The kind the season of a level was drawn as (?type), for the map, or null. */
+function shownKind() {
+  const kind = query.get("type");
+  return shownLevel && kindsOf(document.body.dataset.season).includes(kind) ? kind : null;
 }
 
 function levelOf(config) {
@@ -297,179 +264,67 @@ function levelOf(config) {
 }
 
 /**
- * The second menu of the title (20/12/2026): the same season in another year
- * of the past, or in another climate of the future, as on the home form. Null
- * unless a whole season is shown.
+ * The summary title, plain since 22/12/2026: another season, year, climate or
+ * kind is chosen in the frame under it (offerChange).
  */
-let otherWhen = null;
-
-function offerWhen(config) {
-  const shown = document.body.dataset.season;
-  if (!shown || !wholeSeason(asked.start, asked.end)) return;
-  const year = seasonYear(shown, asked.start, asked.end);
-  const kind = kindsOf(shown).includes(query.get("type")) && DRAWN.includes(query.get("type")) ? query.get("type") : null;
-  const past = [];
-  for (const period of config.periods.filter((p) => p.origin === "observed")) {
-    for (let y = Number(period.start.slice(0, 4)); y <= Number(period.end.slice(0, 4)); y += 1) {
-      const link = seasonLink(config, shown, y);
-      if (link) past.push({ year: y, href: link.href, current: !shownLevel && y === year });
-    }
-  }
-  const future = config.epochs.filter(isLevel).map((level) => ({
-    level, label: texts.form.epochs[level.id] ?? level.id, current: level.id === shownLevel,
-  }));
-  otherWhen = { past, future, kind, tab: shownLevel ? "future" : "past", config };
-}
-
-function offerSeasons(config) {
-  const shown = document.body.dataset.season;
-  if (!season || !wholeSeason(asked.start, asked.end)) return;
-  const year = seasonYear(shown, asked.start, asked.end);
-  if (year === null) return;
-  otherSeasons = Object.entries(texts.season).map(([name, label]) => {
-    const range = rangeOf(name, year, asked.latitude);
-    const item = { name, label, href: null, current: name === shown };
-    if (item.current || !range || refuse(range, config)) return item;
-    const next = new URLSearchParams(query);
-    next.set("debut", range.start);
-    next.set("fin", range.end);
-    for (const key of shownLevel ? ["type", "jour"] : ["type", "epoque", "jour"]) next.delete(key);
-    item.href = `/resultats?${publicQuery(next)}`;
-    return item;
-  });
+function fillSummaryTitle(shown) {
+  summaryTitle.textContent = summaryHeading(shown, asked.start, asked.end, asked.place, shownLevel);
 }
 
 /**
- * The summary title, its season word a button opening the menu of the four
- * seasons when there is one: "[Hiver ▾] 2089-2090 à Paris".
+ * "Changer de saison" (22/12/2026): the choice of the home form in a folded
+ * frame under the summary title (periodform.js), on the place shown. The past
+ * by season and year; the future by climate, season and kind, drawn as on the
+ * home page. Opens set on the season shown.
  */
-function fillSummaryTitle(shown) {
-  whenPicks = [];
-  const text = summaryHeading(shown, asked.start, asked.end, asked.place, shownLevel);
-  const word = texts.season[shown] ?? "";
-  if (!otherSeasons || !text.startsWith(word)) {
-    summaryTitle.textContent = text;
-    return;
-  }
-  const menu = el(
-    "ul",
-    { className: "season-menu", attrs: { id: "season-menu", "aria-label": texts.results.seasonSwitch } },
-    otherSeasons.map((item) => {
-      if (item.current) {
-        return el("li", {}, [el("span", { className: "season-item", text: item.label, attrs: { "aria-current": "page" } })]);
-      }
-      if (!item.href) {
-        return el("li", {}, [
-          el("span", { className: "season-item", text: `${item.label} (${texts.results.seasonUnavailable})`, attrs: { "aria-disabled": "true" } }),
-        ]);
-      }
-      return el("li", {}, [el("a", { className: "season-item", text: item.label, attrs: { href: item.href } })]);
-    }),
-  );
-  menu.hidden = true;
-  const button = el(
-    "button",
-    {
-      className: "season-switch",
-      attrs: { type: "button", "aria-expanded": "false", "aria-controls": "season-menu", title: texts.results.seasonSwitch },
+function offerChange(config) {
+  const holder = document.getElementById("period-change");
+  const shown = document.body.dataset.season;
+  if (!holder || !shown) return;
+  const kind = query.get("type");
+  const leave = (next) => window.location.assign(`/resultats?${publicQuery(next)}`);
+  const frame = periodFrame({
+    config,
+    latitude: asked.latitude,
+    initial: {
+      mode: shownLevel ? "kind" : "season",
+      season: shown,
+      year: shownLevel ? null : seasonYear(shown, asked.start, asked.end),
+      epoch: shownLevel ?? config.epochs_default,
+      kind: kindsOf(shown).includes(kind) ? kind : "warm",
     },
-    [el("span", { text: word }), el("span", { className: "season-caret", text: "▾", attrs: { "aria-hidden": "true" } })],
-  );
-  const toggle = (open) => {
-    menu.hidden = !open;
-    button.setAttribute("aria-expanded", String(open));
-  };
-  button.addEventListener("click", () => toggle(menu.hidden));
-  const wrap = el("span", { className: "season-pick" }, [button, menu]);
-  closeSeasonMenu = () => toggle(false);
-  seasonPick = wrap;
-  // The year, or the climate of a season of a level, a switch of its own.
-  const rest = text.slice(word.length);
-  const when = shownLevel ? texts.summary.levelNames[shownLevel] : rest.trim().split(" ")[0];
-  const at = otherWhen && when ? rest.indexOf(when) : -1;
-  if (at < 0) {
-    summaryTitle.replaceChildren(wrap, document.createTextNode(rest));
-    return;
-  }
-  summaryTitle.replaceChildren(
-    wrap,
-    document.createTextNode(rest.slice(0, at)),
-    whenSwitch(when),
-    document.createTextNode(rest.slice(at + when.length)),
-  );
-}
-
-/** "[1986-1987 ▾]": a menu in two steps, the past by year, the future by climate. */
-function whenSwitch(when) {
-  const words = texts.results;
-  const list = el("div", { className: "when-list" });
-  const tabs = ["past", "future"].map((name) => {
-    const tab = el("button", {
-      className: "when-tab", text: name === "past" ? words.whenPast : words.whenFuture,
-      attrs: { type: "button", "aria-pressed": String(otherWhen.tab === name) },
-    });
-    tab.addEventListener("click", () => fill(name));
-    return tab;
+    onSeason: ({ season: name, year }) => {
+      const range = rangeOf(name, year, asked.latitude);
+      const reason = range ? refuse(range, config) : texts.form.noYear;
+      if (reason) return reason;
+      const next = new URLSearchParams(query);
+      next.set("debut", range.start);
+      next.set("fin", range.end);
+      for (const key of ["type", "epoque", "jour"]) next.delete(key);
+      leave(next);
+      return null;
+    },
+    onKind: async ({ season: name, epoch, kind: wanted }) => {
+      try {
+        const drawn = await drawSeason({ config, place: asked, season: name, epochId: epoch, kind: wanted });
+        const next = new URLSearchParams(query);
+        next.set("debut", drawn.range.start);
+        next.set("fin", drawn.range.end);
+        next.set("epoque", drawn.epoch);
+        next.set("type", drawn.kind);
+        if (drawn.day) next.set("jour", drawn.day);
+        else next.delete("jour");
+        leave(next);
+        return texts.form.drawing;
+      } catch (error) {
+        return error instanceof SearchError || error instanceof DrawRefused ? error.message : texts.transport.serviceFailed;
+      }
+    },
   });
-  function fill(name) {
-    otherWhen.tab = name;
-    tabs.forEach((tab, k) => tab.setAttribute("aria-pressed", String(["past", "future"][k] === name)));
-    list.className = name === "past" ? "when-list when-years" : "when-list";
-    list.replaceChildren(...(name === "past"
-      ? otherWhen.past.map((item) => item.current
-        ? el("span", { className: "season-item when-year", text: String(item.year), attrs: { "aria-current": "page" } })
-        : el("a", { className: "season-item when-year", text: String(item.year), attrs: { href: item.href } }))
-      : otherWhen.future.map((item) => {
-        if (item.current) return el("span", { className: "season-item", text: item.label, attrs: { "aria-current": "page" } });
-        const button = el("button", { className: "season-item", text: item.label, attrs: { type: "button" } });
-        button.addEventListener("click", () => drawInLevel(otherWhen.config, item.level, otherWhen.kind, button));
-        return button;
-      })));
-  }
-  fill(otherWhen.tab);
-  const menu = el("div", { className: "season-menu when-menu", attrs: { id: "when-menu", "aria-label": words.whenSwitch } }, [
-    el("div", { className: "when-tabs" }, tabs), list,
-  ]);
-  menu.hidden = true;
-  const button = el(
-    "button",
-    { className: "season-switch", attrs: { type: "button", "aria-expanded": "false", "aria-controls": "when-menu", title: words.whenSwitch } },
-    [el("span", { text: when }), el("span", { className: "season-caret", text: "▾", attrs: { "aria-hidden": "true" } })],
-  );
-  const toggle = (open) => {
-    menu.hidden = !open;
-    button.setAttribute("aria-expanded", String(open));
-    // The grid scrolled to the year shown, within the menu only.
-    const current = open && list.querySelector("[aria-current]");
-    if (current) list.scrollTop = current.offsetTop - list.offsetTop - list.clientHeight / 2;
-  };
-  button.addEventListener("click", () => toggle(menu.hidden));
-  const wrap = el("span", { className: "season-pick" }, [button, menu]);
-  whenPicks.push({ wrap, close: () => toggle(false), button, menu });
-  return wrap;
+  holder.querySelector(".period-frame").replaceChildren(frame);
+  wireHints(frame);
+  holder.hidden = false;
 }
-// The open menus of the year, closed by a click outside or Escape (redrawn with the title).
-let whenPicks = [];
-
-// One listener each for the page, whatever the number of times the title is
-// drawn: a click outside the menu or Escape closes it.
-let closeSeasonMenu = () => {};
-let seasonPick = null;
-document.addEventListener("click", (event) => {
-  if (seasonPick && !seasonPick.contains(event.target)) closeSeasonMenu();
-  for (const pick of whenPicks) if (!pick.wrap.contains(event.target)) pick.close();
-});
-document.addEventListener("keydown", (event) => {
-  for (const pick of whenPicks) {
-    if (event.key === "Escape" && !pick.menu.hidden) {
-      pick.close();
-      pick.button.focus();
-    }
-  }
-  if (event.key !== "Escape" || !seasonPick || seasonPick.querySelector(".season-menu").hidden) return;
-  closeSeasonMenu();
-  seasonPick.querySelector("button").focus();
-});
 
 /** From the 21st to the 20th three months on: a season as the form writes it. */
 function wholeSeason(start, end) {
@@ -748,9 +603,7 @@ async function show(series) {
     // The summary card sits above the calendar: the day is sought once it is
     // laid, so that it does not push the day away.
     offerMap(document.body.dataset.season);
-    // Before the summary: its title carries the menu of the seasons.
-    offerSeasons(config);
-    offerWhen(config);
+    offerChange(config);
     showSummary().finally(() => goToDay(query.get("jour")));
     showKind(config);
     showClimate();
@@ -840,7 +693,7 @@ const dayToMap = {
   },
   go(card) {
     const day = card.dataset.date;
-    window.location.assign(mapHref({ ...asked, ...seasonOfDay(day), day, epoch: shownLevel }));
+    window.location.assign(mapHref({ ...asked, ...seasonOfDay(day), day, epoch: shownLevel, kind: shownKind() }));
   },
 };
 settings.then((config) => {
@@ -1088,7 +941,7 @@ async function offerMap(shownSeason) {
     summaryMap.hidden = true;
     return;
   }
-  summaryMap.href = mapHref({ ...asked, season: shownSeason, year, epoch: shownLevel });
+  summaryMap.href = mapHref({ ...asked, season: shownSeason, year, epoch: shownLevel, kind: shownKind() });
   summaryMap.hidden = false;
   fillNav({ ...navSeason, mapHref: summaryMap.href });
 }

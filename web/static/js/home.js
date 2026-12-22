@@ -21,7 +21,7 @@
  * (kinds.js). No `<select>` carries a `name`, so nothing of the modes leaves.
  */
 
-import { geocode, loadConfig, SearchError, seasonKinds } from "./fetch.js";
+import { geocode, loadConfig, SearchError } from "./fetch.js";
 import { periodsText, refuse } from "./bounds.js";
 import { pad } from "./calendar.js";
 import { applyTexts, el } from "./dom.js";
@@ -29,8 +29,8 @@ import { texts } from "./i18n.js";
 import { wireHints } from "./hint.js";
 import { elevationOf, publicQuery } from "./links.js";
 import {
-  DRAWN, anyYearOf, dayOf, draw, epochLabel, extraLabels, extrasOf, kindChoices, warmingTrack,
-} from "./kinds.js";
+  DrawRefused, drawSeason as drawOne, fillSeasons as fillSeasonLists, futureClimates, wireClimate, wireKind,
+} from "./periodform.js";
 import { rotate } from "./prompt.js";
 import { rangeOf, seasonOf, yearsFor } from "./season.js";
 
@@ -84,7 +84,8 @@ wireHints();
 // the dictionary is read as a list rather than as a single string.
 rotate(document.getElementById("prompt"), texts.home.questions);
 fillSeasons();
-fillKinds();
+// The kind, its boxes under it (periodform.js, shared with the results and maps pages).
+const kindChoice = wireKind({ season: kindSeasonPick, kind: kindPick, label: kindLabel, extras: kindExtras });
 // Closed on arrival: the form asks for a place and offers two ways to go on.
 show(null);
 
@@ -256,8 +257,6 @@ function describe(candidate) {
 
 seasonButton.addEventListener("click", () => show("season"));
 kindButton.addEventListener("click", () => show("kind"));
-kindSeasonPick.addEventListener("change", fillKinds);
-kindPick.addEventListener("change", fillExtras);
 
 seasonPick.addEventListener("change", fillYears);
 yearPick.addEventListener("change", () => {
@@ -286,68 +285,7 @@ function show(mode) {
 /** The four names, from the dictionary, in the order it lists them, in both
  * panels. */
 function fillSeasons() {
-  const now = seasonOf(today(), Number(latitude.value));
-  for (const pick of [seasonPick, kindSeasonPick]) {
-    pick.replaceChildren(
-      ...Object.entries(texts.season).map(([name, label]) =>
-        el("option", { text: label, attrs: { value: name } }),
-      ),
-    );
-    pick.value = now;
-  }
-}
-
-/** The three drawn kinds, named for the season: a winter is cold or mild. The
- * label reads "Un été plutôt…". The kind chosen survives a change of season;
- * warm is the default. */
-function fillKinds() {
-  const season = kindSeasonPick.value;
-  const chosenKind = kindPick.value || "warm";
-  const labels = kindChoices(season);
-  kindLabel.textContent = texts.form.kindPrompt(texts.summary.seasons[season][0]);
-  kindPick.replaceChildren(
-    ...DRAWN.map((kind) => el("option", { text: labels[kind], attrs: { value: kind } })),
-  );
-  kindPick.value = chosenKind;
-  fillExtras();
-}
-
-/**
- * The boxes under the kind: its record, and its extreme day where the season
- * has one on that side ("Voir le record de chaleur", "Voir le jour le plus
- * chaud"). One at most is ticked: ticking one unticks the other. A ticked box
- * survives a change of season or of kind when it is still offered.
- */
-function fillExtras() {
-  const ticked = tickedExtra();
-  const labels = extraLabels(kindSeasonPick.value);
-  const offered = extrasOf(kindSeasonPick.value, kindPick.value);
-  kindExtras.replaceChildren(
-    ...offered.map((kind) => {
-      const box = el("input", { attrs: { type: "checkbox", value: kind } });
-      box.checked = kind === ticked;
-      box.addEventListener("change", () => {
-        if (!box.checked) return;
-        for (const other of kindExtras.querySelectorAll("input")) {
-          if (other !== box) other.checked = false;
-        }
-      });
-      return el("p", { className: "maps-check" }, [
-        el("label", {}, [box, el("span", { text: labels[kind] })]),
-      ]);
-    }),
-  );
-  kindExtras.hidden = offered.length === 0;
-}
-
-/** The record or extreme day ticked under the kind, or null. */
-function tickedExtra() {
-  return kindExtras.querySelector("input:checked")?.value ?? null;
-}
-
-/** The kind asked for: the box ticked, else the kind of the list. */
-function chosenKind() {
-  return tickedExtra() ?? kindPick.value;
+  fillSeasonLists([seasonPick, kindSeasonPick], seasonOf(today(), Number(latitude.value)));
 }
 
 /** The years of the past on its button, from the observed periods. */
@@ -359,66 +297,20 @@ function nameModes() {
   seasonButton.textContent = texts.form.modeSeasonYears(first, last);
 }
 
-// The past climate stays served (the winter suggestions of the results page
-// read it) but is not offered here: the past is asked for by year (17/12/2026).
-const PAST_EPOCH = "old";
+/** The slider of the climates (periodform.js), once /api/config is in. */
+let climate = null;
 
-/** The levels of the slider, coldest first, as /api/config serves them. */
-let levels = [];
-
-/** The id of the level the slider is on, or null before /api/config. */
-function chosenEpoch() {
-  return levels[Number(epochPick.value)]?.id ?? null;
-}
-
-/**
- * The slider of the future (21/12/2026): one notch a decade, then the world
- * after, the decade of each under the track, a click on it moving there; the
- * track in the colour of the warming of each notch.
- */
 function fillEpochs() {
   if (!config?.epochs) return;
-  levels = config.epochs.filter((epoch) => epoch.id !== PAST_EPOCH);
-  epochPick.max = String(levels.length - 1);
-  epochPick.value = String(Math.max(0, levels.findIndex((epoch) => epoch.id === config.epochs_default)));
-  epochTicks.style.setProperty("--notches", String(levels.length));
-  epochPick.style.setProperty("--warming", warmingTrack(levels));
-  epochTicks.replaceChildren(
-    ...levels.map((epoch, k) => {
-      const tick = el("button", {
-        className: "epoch-tick",
-        text: texts.form.notch(epoch),
-        attrs: { type: "button", tabindex: "-1", "aria-hidden": "true", style: `--k: ${k}` },
-      });
-      tick.addEventListener("click", () => {
-        epochPick.value = String(k);
-        sayWhen();
-      });
-      return tick;
-    }),
-  );
-  sayWhen();
+  climate = wireClimate({
+    input: epochPick,
+    name: epochName,
+    ticks: epochTicks,
+    levels: futureClimates(config),
+    initial: config.epochs_default,
+    when: epochWhen && { box: epochWhen, year: epochWhenYear, text: epochWhenText, note: epochNote },
+  });
 }
-
-/**
- * The climate chosen, beside the slider (21/12/2026): its name over the track,
- * its global warming large, a sentence, the method behind the "?".
- */
-function sayWhen() {
-  const id = chosenEpoch();
-  const epoch = levels.find((e) => e.id === id);
-  if (epoch) {
-    epochName.textContent = epochLabel(epoch);
-    epochPick.setAttribute("aria-valuetext", epochLabel(epoch));
-    for (const [k, tick] of [...epochTicks.children].entries()) tick.classList.toggle("on", k === Number(epochPick.value));
-  }
-  if (!epochWhen) return;
-  epochWhenText.textContent = texts.form.levelBrief(epoch);
-  if (epochWhenYear) epochWhenYear.textContent = texts.form.levelYear(epoch);
-  epochNote.textContent = texts.form.levelDetail(epoch);
-  epochWhen.hidden = !epochWhenText.textContent;
-}
-epochPick.addEventListener("input", sayWhen);
 
 /**
  * The kind mode, on submission: rank the seasons of the place, draw a year of
@@ -429,39 +321,18 @@ epochPick.addEventListener("input", sayWhen);
  * periods before leaving.
  */
 async function drawSeason(button) {
-  const lat = Number(latitude.value);
-  const season = kindSeasonPick.value;
-  const epoch = config.epochs.find((e) => e.id === chosenEpoch());
-  const asked = epoch && rangeOf(season, anyYearOf(epoch, yearsFor(season, lat, config)), lat);
-  if (!asked) {
-    say(texts.form.noYear);
-    return;
-  }
   button.disabled = true;
   say(texts.form.drawing);
   try {
-    const answer = await seasonKinds({
-      latitude: latitude.value,
-      longitude: longitude.value,
-      elevation: elevationOf(altitude.value),
-      start: asked.start,
-      end: asked.end,
+    const drawn = await drawOne({
+      config,
+      place: { latitude: latitude.value, longitude: longitude.value, elevation: elevationOf(altitude.value) },
+      season: kindSeasonPick.value,
+      epochId: climate?.chosen(),
+      kind: kindChoice.chosen(),
     });
-    const ranked = answer.epochs.find((e) => e.id === epoch.id);
-    const kind = chosenKind();
-    const year = draw(ranked, kind);
-    const range = year === null ? null : rangeOf(season, year, lat);
-    if (!range) {
-      say(texts.form.noYear);
-      return;
-    }
-    const reason = refuse(range, config);
-    if (reason) {
-      say(reason);
-      return;
-    }
     // The address writes the year of the simulation and its scenario (links.js).
-    const day = dayOf(ranked, kind);
+    const { range, day } = drawn;
     const shown = publicQuery(new URLSearchParams({ debut: range.start, fin: range.end, ...(day ? { jour: day } : {}) }));
     from.value = shown.get("debut");
     to.value = shown.get("fin");
@@ -469,12 +340,12 @@ async function drawSeason(button) {
     dayField.disabled = !day;
     scenarioField.value = shown.get("scenario") ?? "";
     scenarioField.disabled = !shown.get("scenario");
-    kindField.value = kind;
-    epochField.value = epoch.id;
+    kindField.value = drawn.kind;
+    epochField.value = drawn.epoch;
     kindField.disabled = epochField.disabled = false;
     form.submit();
   } catch (error) {
-    say(error instanceof SearchError ? error.message : texts.transport.serviceFailed);
+    say(error instanceof SearchError || error instanceof DrawRefused ? error.message : texts.transport.serviceFailed);
   } finally {
     button.disabled = false;
   }

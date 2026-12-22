@@ -855,57 +855,6 @@ button.season-item:focus-visible {
   color: #8d867a;
 }
 
-/* The menu of the year or the climate (20/12/2026): two tabs, then the years
-   of the past in a grid, or the climates of the future in a list. */
-.when-menu {
-  min-width: 16rem;
-  max-width: calc(100vw - 2rem);
-  padding-top: 0;
-}
-
-.when-tabs {
-  display: flex;
-  border-bottom: 1px solid #ece7dd;
-}
-
-.when-tab {
-  flex: 1;
-  margin: 0;
-  padding: calc(var(--space) * 2.5) calc(var(--space) * 3);
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: #8d867a;
-  font: inherit;
-  cursor: pointer;
-}
-
-.when-tab[aria-pressed="true"] {
-  border-bottom-color: #14202e;
-  color: #14202e;
-  font-weight: 600;
-}
-
-.when-list {
-  padding-top: calc(var(--space) * 1.5);
-}
-
-.when-years {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  max-height: 16rem;
-  overflow-y: auto;
-}
-
-.when-years .season-item {
-  padding: calc(var(--space) * 1.5) calc(var(--space) * 2);
-  text-align: center;
-}
-
-.when-years .season-item[aria-current="page"]::after {
-  content: "";
-}
-
 /* The promise stands off from the question. The shared rule above was set
    against a one-line site name; under a heading of two or three lines of
    display type it reads as a subtitle stuck to its title. */
@@ -3721,6 +3670,73 @@ body.maps {
 /* The isobars: a box and its word, on one line. */
 .maps-check {
   margin: 0;
+}
+
+/* "Changer de saison" (22/12/2026): the form of the home page, folded under the
+   summary title, on the white card: its fields in the ink of the card, its tabs
+   and button pale. */
+.period-change {
+  margin-top: calc(var(--space) * 3);
+  --mode: #f3f1ec;
+  --button: #e6e2d9;
+  --button-edge: #d6d0c4;
+}
+
+.period-change[hidden] {
+  display: none;
+}
+
+.period-change > summary {
+  width: fit-content;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.period-change[open] > summary {
+  margin-bottom: calc(var(--space) * 4);
+}
+
+.period-frame {
+  max-width: 52rem;
+  padding: calc(var(--space) * 4) calc(var(--space) * 5);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+
+.period-frame select {
+  font-size: 1.05rem;
+}
+
+.period-frame .epoch-when > .epoch-when-year {
+  font-size: 1.5rem;
+}
+
+.period-frame .epoch-tick.on {
+  font-weight: 600;
+}
+
+.period-go button {
+  padding: calc(var(--space) * 2.5) calc(var(--space) * 6);
+  border: 0;
+  border-radius: 999px;
+  background: var(--cool);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.period-go button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.period-form .status {
+  min-height: 1.2em;
+  margin: calc(var(--space) * 2) 0 0;
+  color: var(--ink-soft);
 }
 
 /* The year of the simulation of a season of the future: small, for whoever looks for it (22/12/2026). */

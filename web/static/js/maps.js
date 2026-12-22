@@ -46,7 +46,8 @@ import {
   climatesHref, elevationOf, insideMap, MAP_LATITUDE, publicQuery, publicYear, resultsHref, servedQuery, servedYear,
 } from "./links.js";
 import { fillNav } from "./nav.js";
-import { epochLabel, isLevel, pick as drawYear, warmingTrack } from "./kinds.js";
+import { DRAWN, epochLabel, isLevel, kindLabels, kindsOf, pick as drawYear, warmingTrack } from "./kinds.js";
+import { DrawRefused, drawSeason } from "./periodform.js";
 import { rangeOf } from "./season.js";
 
 /** Europe is northern: the seasons are read at this latitude. */
@@ -69,6 +70,9 @@ const drawBox = document.getElementById("maps-draw");
 const drawText = document.getElementById("maps-draw-text");
 const drawModel = document.getElementById("maps-draw-model");
 const redrawButton = document.getElementById("maps-redraw");
+const kindBox = document.getElementById("maps-kind-field");
+const kindField = document.getElementById("maps-kind");
+const kindNote = document.getElementById("maps-kind-note");
 const epochField = document.getElementById("maps-epoch");
 const epochName = document.getElementById("maps-epoch-name");
 const epochTicks = document.getElementById("maps-epoch-ticks");
@@ -194,20 +198,15 @@ async function boot() {
     load();
   });
   seasonField.addEventListener("change", () => {
-    fillYears(seasonField.value, Number(yearField.value));
-    load();
+    fillKinds(seasonField.value, kindField.value);
+    settle(kindField.value ? null : Number(yearField.value));
   });
+  kindField.addEventListener("change", () => settle(null));
   // The name follows the thumb; the map, its release (a drag does not load every notch).
   epochField.addEventListener("input", sayEpoch);
-  epochField.addEventListener("change", () => {
-    fillYears(seasonField.value, null);
-    load();
-  });
+  epochField.addEventListener("change", () => settle(null));
   yearField.addEventListener("change", load);
-  redrawButton.addEventListener("click", () => {
-    fillYears(seasonField.value, null, Number(yearField.value));
-    load();
-  });
+  redrawButton.addEventListener("click", () => settle(null, Number(yearField.value)));
   isobarsBox.hidden = !state.cells.isobars;
   isobarsField.checked = state.cells.isobars && asked.isobars;
   isobarsField.addEventListener("change", load);
@@ -251,6 +250,7 @@ function fromUrl() {
   return {
     variable, season, year, day,
     epoch: query.get("epoque"),
+    kind: query.get("type"),
     isobars: query.get("isobares") === "1",
     cities: query.get("villes") !== "0",
     place: placeOf(query),
@@ -298,7 +298,7 @@ function choose(name) {
   fillBands();
 }
 
-function fillPeriod({ season, year, epoch }) {
+function fillPeriod({ season, year, epoch, kind }) {
   seasonField.replaceChildren(
     ...SEASONS.map((name) => el("option", { text: texts.season[name], attrs: { value: name } })),
   );
@@ -321,8 +321,7 @@ function fillPeriod({ season, year, epoch }) {
     tick.addEventListener("click", () => {
       if (epochId() === e.id) return;
       setEpoch(e.id);
-      fillYears(seasonField.value, null);
-      load();
+      settle(null);
     });
     return tick;
   }));
@@ -332,7 +331,68 @@ function fillPeriod({ season, year, epoch }) {
   const weight = (e) => e.weights?.[year] ?? (e.years.includes(year) ? 1e-9 : 0);
   const holding = levels.filter((e) => weight(e) > 0).sort((a, b) => weight(b) - weight(a))[0];
   setEpoch(named?.id ?? (year >= past.first && year <= past.last ? PAST : holding?.id ?? DEFAULT.epoch));
+  fillKinds(season, kind);
   fillYears(season, year);
+}
+
+/**
+ * The kinds of a season of the future (22/12/2026): any season, drawn by
+ * weight, or a kind ranked at the place of the map (the one it came with, else
+ * the last point clicked), as on the home form. Without a place, any season
+ * only. The kind kept when the season still has it.
+ */
+function fillKinds(season, wanted) {
+  const labels = kindLabels(season);
+  const place = kindPlace();
+  kindField.replaceChildren(
+    el("option", { text: texts.maps.kindAny, attrs: { value: "" } }),
+    ...kindsOf(season).map((kind) => el("option", { text: labels[kind], attrs: { value: kind } })),
+  );
+  kindField.value = place && kindsOf(season).includes(wanted) ? wanted : "";
+  kindField.disabled = !place;
+  kindNote.textContent = place ? texts.maps.kindAt(place.name) : texts.maps.kindNoPlace;
+  kindBox.hidden = shownLevel() === null;
+}
+
+/** Where the seasons are ranked for a kind: the place of the map, else the last point clicked, or null. */
+function kindPlace() {
+  if (state.place) return state.place;
+  const p = state.lastPick;
+  return p ? { name: p.place, latitude: p.latitude, longitude: p.longitude, elevation: null } : null;
+}
+
+/**
+ * The season to show after a change of the climate, the season or the kind, or
+ * another draw: `wanted` kept if it can, else drawn, of the kind chosen when
+ * there is one (/api/kinds at the place, periodform.js), `not` left out when
+ * another may come. Then the map.
+ */
+async function settle(wanted = null, not = null) {
+  const level = shownLevel();
+  const kind = level ? kindField.value : "";
+  const place = kindPlace();
+  kindBox.hidden = level === null;
+  if (level && kind && place && wanted === null) {
+    const season = seasonField.value;
+    status.textContent = texts.form.drawing;
+    try {
+      let drawn = null;
+      // A drawn kind may come out on the year shown: a few tries for another.
+      for (let tries = 0; tries < 6 && (drawn === null || (drawn.year === not && DRAWN.includes(kind))); tries += 1) {
+        drawn = await drawSeason({ config: state.config, place, season, epochId: level.id, kind });
+      }
+      fillYears(season, drawn.year);
+      state.wanted = drawn.day;
+    } catch (error) {
+      status.textContent = error instanceof SearchError || error instanceof DrawRefused
+        ? error.message
+        : texts.transport.serviceFailed;
+      return;
+    }
+  } else {
+    fillYears(seasonField.value, wanted, not);
+  }
+  load();
 }
 
 /** The notches of the slider of the climates: the past, then the decades and the world after. */
@@ -408,7 +468,13 @@ function fillYears(season, wanted, not = null) {
   yearBox.hidden = level !== null;
   drawBox.hidden = level === null;
   if (level) {
-    drawText.textContent = texts.maps.drawn(texts.season[season], level.id, level.levels?.[years[0]]);
+    const kind = kindField.value && !kindField.disabled ? kindField.value : null;
+    drawText.textContent = texts.maps.drawn(
+      texts.season[season], level.id, level.levels?.[years[0]],
+      kind && { id: kind, label: kindLabels(season)[kind] }, kind && kindPlace()?.name,
+    );
+    // A record or an extreme day is one season: no other draw.
+    redrawButton.hidden = Boolean(kind) && !DRAWN.includes(kind);
     const model = years.length ? modelOf(season, years[0]) : null;
     drawModel.textContent = model ? texts.maps.model(model.year, model.scenario) : "";
   }
@@ -468,6 +534,7 @@ async function load() {
   const query = { grandeur: variable, saison: season, annee: String(shown.year) };
   if (shown.scenario) query.scenario = shown.scenario;
   if (level) query.epoque = level.id;
+  if (level && kindField.value) query.type = kindField.value;
   if (isobars) query.isobares = "1";
   if (!citiesField.checked) query.villes = "0";
   if (state.place) {
@@ -1001,6 +1068,7 @@ function shownPeriod() {
     year: Number(yearField.value),
     day: state.season ? dateOf(state.current) : null,
     epoch: shownLevel()?.id ?? null,
+    kind: shownLevel() && kindField.value ? kindField.value : null,
   };
 }
 
@@ -1102,7 +1170,10 @@ function linkPick() {
     ...shownPeriod(),
   });
   if (!state.place) {
+    const first = !state.lastPick;
     state.lastPick = { latitude: p.latitude, longitude: p.longitude, place: p.label };
+    if (first || kindField.disabled) fillKinds(seasonField.value, kindField.value);
+    else kindNote.textContent = texts.maps.kindAt(p.label);
     bar();
   }
 }

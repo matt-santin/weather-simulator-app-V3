@@ -122,7 +122,7 @@ export function elevationOf(value) {
 
 /** The map of a season, with a place marked on it. */
 export function mapHref({
-  season, year, place, latitude, longitude, elevation = null, day = null, variable = "tasmax", epoch = null,
+  season, year, place, latitude, longitude, elevation = null, day = null, variable = "tasmax", epoch = null, kind = null,
 }) {
   const shown = publicYear(year);
   const query = new URLSearchParams({
@@ -137,6 +137,7 @@ export function mapHref({
   if (day) query.set("jour", shown.scenario ? moveYears(day, shown.year - year) : day);
   if (shown.scenario) query.set("scenario", shown.scenario);
   if (epoch) query.set("epoque", epoch);
+  if (epoch && kind) query.set("type", kind);
   return `/cartes?${query}`;
 }
 
@@ -149,7 +150,9 @@ export function climatesHref(where) {
 }
 
 /** The results of a season at a place. */
-export function resultsHref({ season, year, place, latitude, longitude, elevation = null, day = null, epoch = null }) {
+export function resultsHref({
+  season, year, place, latitude, longitude, elevation = null, day = null, epoch = null, kind = null,
+}) {
   const range = rangeOf(season, year, MAP_LATITUDE);
   const query = new URLSearchParams({
     lieu: place,
@@ -162,5 +165,7 @@ export function resultsHref({ season, year, place, latitude, longitude, elevatio
   if (day && range.start <= day && day <= range.end) query.set("jour", day);
   // A season of a warming level (maps.js): the results name the level, not the year.
   if (epoch) query.set("epoque", epoch);
+  // The kind it was drawn as (22/12/2026), said by the results page.
+  if (epoch && kind) query.set("type", kind);
   return `/resultats?${publicQuery(query)}`;
 }
