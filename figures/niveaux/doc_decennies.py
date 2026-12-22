@@ -6,6 +6,9 @@
    annuel de Copernicus, data/c3s), puis scénario Medium de CMIP7 (FaIR, figures/niveaux/cmip7_medium.csv :
    médiane, 17-83 %, 5-95 %) ; une colonne par décennie du site (médiane et 17-83 % au milieu de la décennie,
    src/app/decennies.csv), et la fin du XXIIe siècle à droite (FaIR en 2300).
+   Prolongée jusqu'en 2150 (22/12/2026) : le réchauffement continue après 2100.
+3. web/static/img/doc_scenarios.webp : médiane FaIR des sept scénarios de ScenarioMIP-CMIP7, 1960-2150
+   (data/cmip7/fair_run.nc), le scénario Medium en avant.
 2. web/static/img/doc_decennies.webp : de quoi est faite chaque décennie, la part des tirages qui tombent dans
    chaque niveau de réchauffement de la simulation (somme des poids de decennies.csv par niveau).
 
@@ -15,7 +18,9 @@ import io
 from pathlib import Path as P
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
+import xarray as xr
 from PIL import Image
 
 ROOT = P(__file__).resolve().parents[2]
@@ -23,6 +28,11 @@ CENT = P(__file__).with_name("cmip7_medium.csv")
 DEC = ROOT / "src" / "app" / "decennies.csv"
 OBS = ROOT / "data" / "c3s" / "GCH2025_Fig3a_timeseries_annual_global_temperature_anomalies_preindustrial_data.csv"
 IMG = ROOT / "web" / "static" / "img"
+FAIR = ROOT / "data" / "cmip7" / "fair_run.nc"
+FIN = 2150
+# Les sept scénarios de ScenarioMIP-CMIP7 (codes du fichier FaIR, noms de van Vuuren et al. 2026).
+SCENARIOS = {"VL": "Très faibles", "LN": "Faibles, avec dépassement", "L": "Faibles", "ML": "Moyennes-faibles",
+             "M": "Medium : politiques de 2025", "HL": "Élevées puis faibles", "H": "Élevées"}
 
 ENCRE, GRIS, BLEU = "#222222", "#8a8a8a", "#2a6fb0"
 NIVEAUX = ["actuel", "p2", "p25", "p3", "p35", "p4"]
@@ -42,7 +52,7 @@ def webp(fig, nom):
 
 def rechauffement(cent, dec, obs):
     fig, ax = plt.subplots(figsize=(10.5, 5.2))
-    c = cent.loc[1960:2100]
+    c = cent.loc[1960:FIN]
     ax.fill_between(c.index, c.p5, c.p95, color=BLEU, alpha=0.13, lw=0, label="Neuf chances sur dix")
     ax.fill_between(c.index, c.p17, c.p83, color=BLEU, alpha=0.28, lw=0, label="Deux chances sur trois")
     ax.plot(c.index, c.p50, color=BLEU, lw=2, label="Médiane, politiques en vigueur en 2025")
@@ -58,13 +68,14 @@ def rechauffement(cent, dec, obs):
                     capsize=3, lw=1.2, zorder=4)
         ax.text(x, r.haut + 0.12, f"{i[1:]}", ha="center", va="bottom", fontsize=8.5, color=ENCRE)
     p4 = cols.loc["p4"]
-    ax.errorbar(2112, p4.monde, yerr=[[p4.monde - p4.bas], [p4.haut - p4.monde]], fmt="D", color="#6e0f12",
+    xp4 = FIN + 13
+    ax.errorbar(xp4, p4.monde, yerr=[[p4.monde - p4.bas], [p4.haut - p4.monde]], fmt="D", color="#6e0f12",
                 ms=6, capsize=3, lw=1.2, zorder=4)
-    ax.text(2112, p4.haut + 0.12, "Fin du\nXXII$^{\\rm e}$ siècle", ha="center", va="bottom", fontsize=8.5, color="#6e0f12")
-    ax.axvline(2104, color=GRIS, lw=0.6, ls=":")
-    ax.set_xlim(1958, 2120)
+    ax.text(xp4, p4.haut + 0.12, "Fin du\nXXII$^{\\rm e}$ siècle", ha="center", va="bottom", fontsize=8.5, color="#6e0f12")
+    ax.axvline(FIN + 4, color=GRIS, lw=0.6, ls=":")
+    ax.set_xlim(1958, FIN + 22)
     ax.set_ylim(0, 6.2)
-    ax.set_xticks(list(range(1960, 2101, 20)))
+    ax.set_xticks(list(range(1960, FIN + 1, 20)) + [FIN])
     ax.set_ylabel("Réchauffement mondial depuis 1850-1900 (°C)")
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
@@ -72,6 +83,43 @@ def rechauffement(cent, dec, obs):
     ax.legend(loc="upper left", frameon=False, fontsize=9)
     fig.tight_layout()
     webp(fig, "doc_rechauffement.webp")
+
+
+def scenarios():
+    t = xr.open_dataset(FAIR).temperature
+    t = t - t.sel(timebounds=np.arange(1850, 1902)).mean("timebounds")
+    t = t.median("config")
+    ans = np.arange(1960, FIN + 1)
+    fig, ax = plt.subplots(figsize=(10.5, 4.6))
+    fins = {}
+    for code, nom in SCENARIOS.items():
+        v = t.sel(scenario=code)
+        y = (v.sel(timebounds=ans).values + v.sel(timebounds=ans + 1).values) / 2
+        m = code == "M"
+        ax.plot(ans, y, color=BLEU if m else GRIS, lw=2.4 if m else 1.1, zorder=3 if m else 2)
+        fins[code] = y[-1]
+        print("Scénario", code, "2100 %.2f, 2150 %.2f" % (y[ans == 2100][0], y[-1]))
+    # Étiquettes à droite, écartées d'au moins 0,22 °C.
+    ordre = sorted(fins, key=fins.get)
+    pos, prec = {}, -9
+    for code in ordre:
+        pos[code] = max(fins[code], prec + 0.22)
+        prec = pos[code]
+    for code in ordre:
+        m = code == "M"
+        ax.text(FIN + 2, pos[code], SCENARIOS[code], va="center", fontsize=8.5,
+                color=BLEU if m else ENCRE, fontweight="bold" if m else "normal")
+    ax.text(FIN + 2, 5.05, "Émissions", va="center", fontsize=8.5, color=GRIS)
+    ax.axvline(2025, color=GRIS, lw=0.6, ls=":")
+    ax.set_xlim(1958, FIN + 32)
+    ax.set_ylim(0, 5.2)
+    ax.set_xticks(list(range(1960, FIN + 1, 20)) + [FIN])
+    ax.set_ylabel("Réchauffement mondial depuis 1850-1900 (°C)")
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    ax.grid(axis="y", color="#e5e5e5", lw=0.6)
+    fig.tight_layout()
+    webp(fig, "doc_scenarios.webp")
 
 
 def contenu(dec):
@@ -112,10 +160,12 @@ def main():
     dec = pd.read_csv(DEC)
     obs = pd.read_csv(OBS, comment="#").set_index("year").ano_pi
     rechauffement(cent, dec, obs)
+    scenarios()
     contenu(dec)
     print(dec.groupby("id")[["monde", "bas", "haut"]].first())
     print("Années par décennie :", dec.groupby("id").size().to_dict())
-    print("FaIR 2025 :", cent.loc[2025, "p50"], "; 2100 :", cent.loc[2100, ["p17", "p50", "p83"]].to_dict())
+    print("FaIR 2025 :", cent.loc[2025, "p50"], "; 2100 :", cent.loc[2100, ["p17", "p50", "p83"]].to_dict(),
+          "; 2150 :", cent.loc[2150, ["p5", "p17", "p50", "p83", "p95"]].to_dict())
     print("ERA5 2024, 2025 :", obs.loc[2024], obs.loc[2025])
 
 
