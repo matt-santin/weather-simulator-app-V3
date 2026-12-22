@@ -21,7 +21,7 @@
     habit the other two pages follow. The dictionary exists so that interface
     strings do not scatter across page files, where a translation always misses
     one. A document is not a scattered string: it is one unit of translation,
-    and it translates as a second file — documentation.en.html — rather than as
+    and it translates as a second file (documentation.en.html) rather than as
     a few hundred keys. Several thousand words of structured prose in a
     JavaScript object would cost the dictionary its whole readability and buy
     nothing.
@@ -37,7 +37,7 @@
     still this file's, and a change of model means reading it again.
 
     **This page is on white, and no other is.** It inverts the site's two inks
-    rather than importing a palette — the near-black that is paper everywhere
+    rather than importing a palette: the near-black that is paper everywhere
     else becomes the ink here. The two other pages are an instrument, a dark room
     with a sky in it where the numbers are what glows; this one is the account of
     that instrument and runs six screens, and the switch says you have stepped
@@ -60,22 +60,23 @@
     </nav>
 
     <header class="banner">
-      <h1>Comment connaître la météo n'importe où, n'importe quand&nbsp;?</h1>
+      <h1>Comment connaître la météo de 2070&nbsp;?</h1>
     </header>
 
     <main class="doc-body">
-      <!-- The contents (20/12/2026): plain links to the headings, no script. -->
+      <!-- The contents (20/12/2026, rewritten 22/12/2026 for the decades):
+           plain links to the headings, no script. -->
       <nav class="doc-toc" aria-labelledby="doc-toc-title">
         <h2 id="doc-toc-title" class="doc-toc-title">Sommaire</h2>
         <ol>
+          <li><a href="#decennies">Le futur, décennie par décennie</a></li>
+          <li><a href="#journees">D'où viennent les journées&nbsp;?</a></li>
+          <li><a href="#journee">Ce qu'affiche une journée</a></li>
+          <li><a href="#saison">Situer une saison</a></li>
           <li>
-            <a href="#journees">D'où viennent les journées&nbsp;?</a>
+            <a href="#cartes">Les cartes</a>
             <ol><li><a href="#koppen">Les climats de Köppen-Geiger&nbsp;: attendus et obtenus</a></li></ol>
           </li>
-          <li><a href="#niveaux">Le futur par niveau de réchauffement</a></li>
-          <li><a href="#correction">La correction du modèle</a></li>
-          <li><a href="#journee">Ce qu'affiche une journée</a></li>
-          <li><a href="#normales">La comparaison aux normales</a></li>
           <li><a href="#limites">Les limites</a></li>
           <li><a href="#sources">Sources et crédits</a></li>
         </ol>
@@ -83,34 +84,140 @@
 
       <section>
         <p>
-          Afin de sensibiliser aux effets tangibles du réchauffement climatique,
-          ce site affiche la météo de n'importe quelle ville, à n'importe quelle
-          date. Pourtant, vous entendez régulièrement que la météo n'est pas
-          fiable au-delà d'une quinzaine de jours, à juste titre. Comment en
-          afficher une sur des périodes allant jusqu'à plusieurs décennies&nbsp;?
+          Afin de rendre tangibles les effets du réchauffement climatique, ce
+          site affiche la météo, jour par jour, d'une saison passée ou d'une
+          saison des décennies à venir, n'importe où en Europe. Pourtant, vous
+          entendez régulièrement que la météo n'est pas fiable au-delà d'une
+          quinzaine de jours, à juste titre. Comment en afficher une pour les
+          années 2070&nbsp;?
         </p>
 
         <p>
-          En réalité, au-delà d'une quinzaine de jours, une journée avec les
-          grandeurs affichées (températures, précipitations, vent) a toutes les
-          chances de ne jamais se produire. Mais l'idée de ce site n'est pas de
-          savoir s'il faudra prendre son parapluie le 23 mars 2049, mais de
-          proposer une météo plausible. Plausible veut dire qu'une température
-          maximale de 17&nbsp;°C un 28 juillet l'est à Brest, et l'est beaucoup
-          moins à Perpignan.
+          Il ne s'agit pas de savoir s'il faudra prendre son parapluie un jour
+          donné, mais de proposer une météo plausible. Plausible veut dire
+          qu'une température maximale de 17&nbsp;°C un 28 juillet l'est à
+          Brest, et l'est beaucoup moins à Perpignan. Avec le réchauffement,
+          une météo plausible dans les années 2070 n'est plus celle des années
+          2000. C'est ce que montre le site&nbsp;: un été ou un hiver possible
+          d'une décennie, jour par jour, dans le climat de cette décennie.
         </p>
 
         <p>
-          Cependant, avec le réchauffement climatique, une météo plausible en
-          2050 n'est pas la même qu'en 2010. C'est ce que l'on cherche à montrer
-          ici&nbsp;: à quoi ressemblerait un hiver ou un été en 2049, jour par
-          jour, dans une atmosphère qui se réchauffe. Comme dit précédemment, on
-          ne pourra pas en conclure que «&nbsp;l'été 2044 sera dur&nbsp;», car
-          rien ne permet de prévoir qu'un tel été tombera en 2044 plutôt qu'en
-          2043 ou 2045. Mais en essayant plusieurs années dans une même ville,
-          vous verrez que la chaleur devient plus intense, que le froid se fait
-          plus rare, et qu'une semaine à plus de 35&nbsp;°C dans le nord de la
-          France finit par être ordinaire.
+          C'est pourquoi le futur se choisit par décennie, et non par date. Rien
+          ne permet de dire qu'un été caniculaire tombera en 2074 plutôt
+          qu'en 2073. En revanche, en tirant plusieurs saisons d'une même
+          décennie dans une même ville, vous verrez ce qui devient fréquent,
+          ce qui devient rare, et qu'une semaine à plus de 35&nbsp;°C dans le
+          nord de la France finit par être ordinaire.
+        </p>
+      </section>
+
+      <section>
+        <h2 id="decennies">Le futur, décennie par décennie</h2>
+
+        <p>
+          <strong>Quel réchauffement&nbsp;?</strong> Le site suppose que les
+          politiques climatiques en vigueur en 2025 se poursuivent&nbsp;: c'est
+          le scénario «&nbsp;Medium&nbsp;» de la nouvelle génération de
+          scénarios du GIEC (CMIP7). Le réchauffement du monde qu'il entraîne
+          est calculé par un modèle de climat simplifié, FaIR, calibré sur
+          l'évaluation du GIEC et lancé 841 fois pour couvrir l'incertitude sur
+          la réponse du climat (sa sensibilité au CO<sub>2</sub>, l'effet des
+          aérosols, le cycle du carbone). Le monde, à environ +1,5&nbsp;°C ces
+          dernières années par rapport à 1850-1900, atteint ainsi +2,1&nbsp;°C dans les années 2050
+          et +2,9&nbsp;°C dans les années 2090, en médiane. Deux fois sur
+          trois, il se trouve entre +1,8 et +2,6&nbsp;°C dans les années 2050,
+          entre +2,4 et +3,6&nbsp;°C dans les années 2090. Cette fourchette ne
+          tient compte que de la réponse du climat&nbsp;: avec des émissions
+          plus fortes, le réchauffement serait plus rapide&nbsp;; plus
+          faibles, plus lent.
+        </p>
+
+        <figure class="doc-figure">
+          <a href="/static/img/doc_rechauffement.webp">
+            <img
+              src="/static/img/doc_rechauffement.webp"
+              width="1575"
+              height="780"
+              loading="lazy"
+              alt="Réchauffement mondial par rapport à 1850-1900, de 1960 à 2100. Les points noirs, observés, montent de 0,3&nbsp;°C en 1960 à 1,5&nbsp;°C en 2025. La courbe bleue du scénario des politiques en vigueur en 2025 continue jusqu'à 3&nbsp;°C en 2100, dans une bande qui s'élargit (2,2 à 4,1&nbsp;°C en 2100 pour neuf chances sur dix). Une barre par décennie, de 1,7&nbsp;°C dans les années 2030 à 2,9&nbsp;°C dans les années 2090, et à droite le monde d'après, vers 4,1&nbsp;°C (3,1 à 5,4&nbsp;°C)."
+            />
+          </a>
+          <figcaption>
+            Réchauffement mondial par rapport à 1850-1900. Points&nbsp;:
+            observé, année par année (ERA5, Copernicus). Courbe et
+            bandes&nbsp;: scénario des politiques en vigueur en 2025, médiane,
+            deux chances sur trois (bande foncée) et neuf sur dix (bande
+            claire). Barres&nbsp;: le réchauffement de chaque décennie du site,
+            au milieu de la décennie (médiane et deux chances sur trois), et à
+            droite le monde d'après. Cliquer pour agrandir.
+          </figcaption>
+        </figure>
+
+        <p>
+          <strong>Quelles années&nbsp;?</strong> Les journées du futur
+          viennent d'une simulation climatique (voir «&nbsp;D'où viennent les
+          journées&nbsp;»), menée avec deux scénarios d'émissions, élevées et
+          très élevées. Chaque année de cette simulation a son propre niveau
+          de réchauffement, celui de l'Europe lissé sur 21 ans. Comme l'Europe
+          se réchauffe plus vite que le monde, ce niveau est traduit en
+          réchauffement mondial d'après la médiane des modèles climatiques de
+          l'Atlas du GIEC&nbsp;: l'Europe est vers +2,8&nbsp;°C quand le monde
+          atteint +2&nbsp;°C. Une année de la simulation n'est donc pas une
+          date&nbsp;: c'est un climat possible, que le monde atteindra plus tôt
+          ou plus tard selon les émissions.
+        </p>
+
+        <p>
+          <strong>Quelle saison&nbsp;?</strong> Pour une décennie, le site ne
+          choisit pas un réchauffement unique. Il reprend les 841 trajectoires
+          du monde au milieu de la décennie, garde les années de la simulation
+          dont le réchauffement correspond à chacune, et tire une saison au
+          hasard parmi elles. Une année proche des réchauffements les plus
+          probables sort souvent, une année des bords de la fourchette
+          rarement. L'incertitude sur la réponse du climat se mêle ainsi à la
+          variabilité d'une année à l'autre, plus grande qu'elle&nbsp;: une
+          saison des années 2070 vient le plus souvent d'un monde à +2,5 ou
+          +3&nbsp;°C, parfois d'un monde à +2 ou +3,5&nbsp;°C. Chaque
+          décennie puise ainsi dans 60 à 100 années de la simulation environ.
+        </p>
+
+        <figure class="doc-figure">
+          <a href="/static/img/doc_decennies.webp">
+            <img
+              src="/static/img/doc_decennies.webp"
+              width="1575"
+              height="690"
+              loading="lazy"
+              alt="Barres empilées, une par décennie. Les années 2030 sont faites à 72&nbsp;% du climat actuel et à 28&nbsp;% d'un monde à +2&nbsp;°C. La part des mondes plus chauds grandit ensuite&nbsp;: dans les années 2070, 21&nbsp;% à +2&nbsp;°C, 43&nbsp;% à +2,5&nbsp;°C, 31&nbsp;% à +3&nbsp;°C, 5&nbsp;% à +3,5&nbsp;°C&nbsp;; dans les années 2090, 6&nbsp;% à +4&nbsp;°C. Le monde d'après est entièrement à +4&nbsp;°C."
+            />
+          </a>
+          <figcaption>
+            De quoi est faite chaque décennie&nbsp;: la part des saisons tirées
+            qui viennent de chaque niveau de réchauffement de la simulation.
+            Cliquer pour agrandir.
+          </figcaption>
+        </figure>
+
+        <p>
+          <strong>Le monde d'après.</strong> Si les politiques actuelles se
+          prolongent au-delà de 2100, les émissions de CO<sub>2</sub>
+          continuent de baisser jusqu'à s'annuler vers 2250 (prolongement
+          conventionnel du scénario), et le réchauffement se stabilise vers
+          +4&nbsp;°C au cours du siècle prochain (médiane de 4,1&nbsp;°C en
+          2300, deux fois sur trois entre 3,1 et 5,4&nbsp;°C). Le dernier cran
+          du curseur montre ce climat durable, à partir des années de la
+          simulation à +4&nbsp;°C, toutes tirées avec des émissions très
+          élevées.
+        </p>
+
+        <p>
+          <strong>Et l'année de la simulation&nbsp;?</strong> Elle est donnée
+          en petit sous chaque saison du futur, avec son scénario
+          («&nbsp;Simulation&nbsp;: 2066&nbsp;», suivi du scénario), et figure dans l'adresse de
+          la page&nbsp;: un lien partagé redonne la même saison. Un clic sur
+          cette mention ouvre la liste de toutes les années de la simulation,
+          pour retrouver une saison notée.
         </p>
       </section>
 
@@ -131,22 +238,237 @@
         </p>
 
         <p>
-          <strong>De 2027 à 2100, la météo simulée</strong> vient d'un couple
-          de modèles du programme CORDEX&nbsp;: le modèle global {{driving}} fixe
-          l'état de l'atmosphère à grande échelle, le modèle régional {{regional}}
-          ({{institute}}) le détaille sur l'Europe à 12&nbsp;km. Le scénario d'émissions
-          est le {{scenario}}{{scenario_level}}&nbsp;; pour les climats les plus
-          chauds, la même simulation avec des émissions très élevées est aussi
-          utilisée (voir «&nbsp;Le futur par niveau de réchauffement&nbsp;»). Ces journées ne sont pas des
+          <strong>La météo du futur</strong> vient d'un couple de modèles du
+          programme CORDEX&nbsp;: le modèle global {{driving}} fixe l'état de
+          l'atmosphère à grande échelle, le modèle régional {{regional}}
+          ({{institute}}) le détaille sur l'Europe à 12&nbsp;km. Le scénario
+          d'émissions est le {{scenario}}{{scenario_level}}&nbsp;; pour les
+          climats les plus chauds, la même simulation avec des émissions très
+          élevées est aussi utilisée. Ces journées ne sont pas des
           prévisions&nbsp;: ce sont des journées plausibles dans le climat de
-          leur époque.
+          leur décennie.
         </p>
 
         <p>
-          <strong>En 2026</strong>, aucune donnée n'est affichée pour le
-          moment&nbsp;: l'année n'est pas terminée, et le modèle climatique y
-          produirait une météo fictive pour une année dont chacun se
-          souvient.
+          <strong>La correction du modèle.</strong> Un modèle climatique a ses
+          biais&nbsp;: un peu trop froid ici, trop pluvieux là. Chaque grandeur
+          simulée est donc corrigée, maille par maille et mois par mois, en
+          comparant sur {{calibration}} la distribution des journées du modèle
+          à celle des données passées. La correction porte sur chaque niveau
+          de la distribution (les journées froides, moyennes, chaudes), et non
+          sur la seule moyenne. Elle conserve l'évolution que le modèle simule
+          d'ici 2100&nbsp;: un jour chaud de 2080 reste plus chaud qu'un jour
+          chaud de 1990. Les températures sont corrigées contre E-OBS (ou
+          ERA5-Land et ERA5 là où il manque), sur une grille de 0,1°&nbsp;; les
+          autres grandeurs contre ERA5, sur sa grille de 0,25°. Un lieu est
+          ainsi lu au même endroit, et contre la même référence, dans le passé
+          et dans le futur. Sur les petites îles, sans maille à 0,1°, les
+          températures restent à 0,25°.
+        </p>
+
+        <p>
+          <strong>L'altitude du lieu.</strong> Les températures sont connues
+          par mailles d'environ 8&nbsp;km de côté. En montagne, la maille peut
+          être bien plus haute qu'une ville de vallée, ou plus basse qu'un
+          sommet. Les températures sont donc ramenées de l'altitude moyenne de
+          la maille à celle du lieu, par un gradient propre à chaque
+          mois&nbsp;: de 2,4&nbsp;°C par kilomètre pour les minimales de
+          janvier à 8,4&nbsp;°C par kilomètre pour les maximales d'avril et de
+          mai. Ces gradients sont estimés sur environ 1&nbsp;600 stations
+          européennes (ECA&amp;D). Ils corrigent la moyenne, pas chaque
+          journée&nbsp;: une inversion de température en fond de vallée reste
+          mal rendue. Les précipitations ne sont pas corrigées de l'altitude.
+          Les deux altitudes sont données sous «&nbsp;D'où viennent ces
+          journées&nbsp;», en bas de la page de résultats.
+        </p>
+      </section>
+
+      <section>
+        <h2 id="journee">Ce qu'affiche une journée</h2>
+
+        <ul class="rules">
+          <li>
+            <strong>Températures minimale et maximale</strong> de la journée,
+            à 2&nbsp;m.
+          </li>
+          <li>
+            <strong>Précipitations</strong>, cumul de la journée, toutes
+            formes confondues.
+          </li>
+          <li>
+            <strong>Vent moyen</strong> de la journée, à 10&nbsp;m. Ce n'est ni
+            une rafale ni un maximum.
+          </li>
+          <li>
+            <strong>Le ciel</strong>&nbsp;: neige si les précipitations
+            atteignent 1&nbsp;mm et la température moyenne est sous
+            1,5&nbsp;°C&nbsp;; pluie si elles atteignent 1&nbsp;mm&nbsp;;
+            sinon couvert au-delà de 70&nbsp;% de nébulosité, nuageux au-delà
+            de 30&nbsp;%, dégagé en dessous. Une moyenne journalière ne dit pas
+            la forme de la journée&nbsp;: le pictogramme décrit un type de
+            journée.
+          </li>
+          <li>
+            <strong>La chaleur humide</strong>, lue sur la température humide
+            moyenne de la journée, calculée à partir de la température et de
+            l'humidité relative (Stull, 2011)&nbsp;: «&nbsp;chaleur
+            humide&nbsp;» à partir de 26&nbsp;°C, «&nbsp;extrême&nbsp;» à
+            partir de 30&nbsp;°C. Un niveau élevé signale un danger certain&nbsp;;
+            un niveau modéré n'exclut pas quelques heures difficiles.
+          </li>
+          <li>
+            <strong>La neige au sol</strong>&nbsp;: le bas de la tuile en
+            blanc et un fond bleuté sur le graphique des précipitations
+            marquent les jours où de la neige tient au sol, et une phrase donne
+            leur nombre et la plus longue période enneigée. Elle est calculée à
+            partir des températures et des précipitations&nbsp;: la neige
+            s'accumule les jours où la température moyenne est sous
+            0,5&nbsp;°C et fond dès qu'il dégèle. Ce n'est pas une
+            mesure&nbsp;: les dates sont justes à quelques jours près, moins
+            bien en montagne, et aucune épaisseur n'est donnée. Pour une saison
+            simulée, c'est la neige d'un hiver possible du modèle, qui en donne
+            un peu trop en plaine. Rien n'est marqué là où la neige est trop
+            rare dans le modèle.
+          </li>
+          <li>
+            <strong>L'eau du sol</strong>, sous les précipitations du
+            graphique et sur la carte&nbsp;: la part de la réserve utile du sol
+            encore disponible chaque jour, 100&nbsp;% quand le sol tient toute
+            l'eau qu'il peut garder pour les plantes, 0&nbsp;% quand les
+            racines n'en tirent plus rien. Ce n'est pas une mesure&nbsp;: c'est
+            un bilan hydrique journalier, celui d'une prairie de référence
+            (méthode FAO-56), rempli par la pluie et la fonte de la neige, vidé
+            par l'évaporation et la transpiration de l'herbe. La réserve utile
+            de chaque maille vient de la base européenne des sols, sur un mètre
+            au plus&nbsp;; là où elle n'a rien (quelques mailles d'Islande et de
+            Norvège), elle vaut 100&nbsp;mm. Une forêt, aux racines plus
+            profondes, ou une culture réelle se comporteraient autrement. Sous
+            50&nbsp;%, l'herbe commence à manquer d'eau.
+          </li>
+        </ul>
+
+        <p>
+          Les mêmes règles s'appliquent aux journées passées et simulées.
+        </p>
+      </section>
+
+      <section>
+        <h2 id="saison">Situer une saison</h2>
+
+        <p>
+          Une normale de saison est la valeur habituelle d'une date en un lieu.
+          Elle est calculée sur la période de référence 1991-2020&nbsp;: pour
+          chaque date, c'est la moyenne des 30&nbsp;années de référence sur
+          15&nbsp;jours centrés sur cette date, soit environ 450&nbsp;valeurs,
+          au même lieu, d'après les données passées (E-OBS pour les
+          températures, ERA5 pour le reste). La normale d'une journée simulée
+          est celle du climat observé sur la période de référence, pas celle
+          du modèle&nbsp;: l'écart mesure le changement par rapport au climat
+          connu.
+        </p>
+
+        <ul class="rules">
+          <li>
+            <strong>La synthèse</strong>, en tête de la page de résultats,
+            compare la saison aux mêmes dates des années de référence&nbsp;:
+            écart de température moyen, nombre de jours au-delà de certains
+            seuils et cumul de pluie. Les seuils sont ceux de DRIAS
+            (Météo-France)&nbsp;: 35&nbsp;°C pour les jours de très forte
+            chaleur, plus de 20&nbsp;°C la nuit pour les nuits tropicales, plus
+            de 25&nbsp;°C pour les journées estivales, moins de 0&nbsp;°C pour
+            le gel. Le seuil de 40&nbsp;°C est propre au site.
+          </li>
+          <li>
+            <strong>Le rang de la saison.</strong> Sous le titre de la
+            synthèse, une phrase situe la saison parmi les saisons observées au
+            même lieu depuis 1970&nbsp;: «&nbsp;Plus chaud que les 56 étés
+            observés de 1970 à 2025&nbsp;», ou «&nbsp;Seuls 2 étés observés ont
+            été plus chauds&nbsp;». Le classement compare la moyenne des
+            températures maximales sur les mêmes dates. Une saison simulée est
+            ainsi comparée à ce qui a été mesuré, et non aux autres saisons de
+            la simulation.
+          </li>
+          <li>
+            <strong>Le type de saison.</strong> Plutôt qu'une saison au hasard,
+            on peut demander une saison fraîche, normale ou chaude d'une
+            décennie. Les saisons de la décennie sont classées au lieu choisi,
+            par la moyenne de leurs températures maximales, chacune avec son
+            poids dans le tirage&nbsp;: le cinquième le plus frais et le
+            cinquième le plus chaud forment les deux types extrêmes, le reste
+            les saisons normales. Le record de chaleur ou de fraîcheur est la
+            saison la plus extrême de toutes celles que la décennie peut
+            tirer, même rare&nbsp;; le jour le plus chaud ou le plus froid est
+            le jour le plus extrême de toutes ces saisons. Les mêmes choix se
+            font depuis l'accueil, sous le titre des résultats («&nbsp;Changer
+            de saison&nbsp;») et sur la page des cartes.
+          </li>
+          <li>
+            <strong>L'écart du jour.</strong> Au survol d'une journée du
+            calendrier, un encadré à droite des températures maximale et
+            minimale donne leur écart à la normale, arrondi au degré&nbsp;:
+            rouge au-dessus, bleu en dessous, gris à zéro. Il devient rouge
+            foncé ou bleu foncé à partir de 5&nbsp;°C d'écart, le seuil d'une
+            journée anormalement chaude ou froide pour DRIAS.
+          </li>
+          <li>
+            <strong>Le graphique</strong> trace en gris la bande entre les
+            normales des températures minimale et maximale, le cumul normal des
+            précipitations et l'eau du sol normale, moyenne du bilan hydrique
+            des 30 années de référence au même jour, y compris pour une saison
+            simulée. Autour de cette normale, une bande va de l'année la plus
+            sèche (en brun) à la plus humide (en bleu) des 30 années, comme sur
+            l'indicateur de sécheresse des sols de Météo-France&nbsp;: une
+            courbe sous la bande brune est plus sèche que tout ce qu'a connu la
+            période de référence. «&nbsp;Comparer à&nbsp;» y ajoute, en
+            tirets, les températures d'une autre saison&nbsp;: une année
+            passée, ou une saison tirée dans une autre décennie.
+          </li>
+          <li>
+            <strong>Une autre période.</strong> Le graphique en bas de la page
+            de résultats reprend le réchauffement mondial (figure plus
+            haut)&nbsp;: un clic sur une année passée ou sur une décennie ouvre
+            la même saison, au même lieu, à cette période.
+          </li>
+          <li>
+            <strong>La neige au sol en moyenne.</strong> Sous le diagramme du
+            climat du lieu, le nombre de jours avec de la neige au sol, de
+            novembre à avril, en moyenne par hiver, calculé comme pour les
+            journées. Comparé aux hauteurs de neige mesurées par environ
+            1&nbsp;500 stations européennes (ECA&amp;D), ce calcul s'écarte
+            d'une semaine par hiver environ. Pour une période simulée, le
+            nombre observé en 1991-2020 est multiplié par l'évolution que le
+            modèle donne depuis ces années. Le nombre n'est pas donné là où la
+            neige est trop rare pour être chiffrée, ni là où la maille de
+            calcul dépasse 800&nbsp;m sans que l'altitude du lieu soit
+            connue.
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 id="cartes">Les cartes</h2>
+
+        <p>
+          <strong>Les cartes météo</strong> montrent une saison entière sur
+          l'Europe, jour par jour&nbsp;: températures maximales et minimales,
+          précipitations, nébulosité, eau du sol et son anomalie, avec les
+          isobares. Le passé se choisit par année&nbsp;; une décennie du futur
+          tire une saison, comme sur l'accueil. Le type de saison (fraîche,
+          chaude, record…) y est classé au lieu de la carte&nbsp;: celui venu
+          de la page de résultats, ou le dernier point cliqué. L'anomalie
+          d'humidité du sol compare l'eau du sol à sa normale, la moyenne de
+          1991-2020 (ERA5) au même jour de l'année, en points de réserve
+          utile&nbsp;: négative, le sol est plus sec que d'habitude. Là où le
+          sol est normalement vide en été, elle ne peut pas descendre et reste
+          proche de zéro.
+        </p>
+
+        <p>
+          <strong>Les climats</strong> (page «&nbsp;Climats&nbsp;») montrent la
+          classe de Köppen-Geiger de chaque lieu, pour les périodes passées et
+          pour chaque décennie du futur. Le climat d'une décennie est celui
+          d'un monde à son réchauffement médian&nbsp;: une carte de climat
+          moyen, sans l'incertitude que contient le tirage des saisons.
         </p>
 
         <h3 id="koppen">Les climats de Köppen-Geiger&nbsp;: attendus et obtenus</h3>
@@ -187,8 +509,7 @@
             utilisé ici se réchauffe un peu moins vite que la moyenne des
             modèles récents&nbsp;: là où les deux divergent, il donne le plus
             souvent la classe immédiatement plus fraîche (été tiède plutôt
-            que chaud, hiver encore sous 0&nbsp;°C). La fin du siècle affichée
-            ici est donc plutôt du côté frais des projections.
+            que chaud, hiver encore sous 0&nbsp;°C).
           </li>
         </ul>
 
@@ -213,239 +534,6 @@
       </section>
 
       <section>
-        <h2 id="niveaux">Le futur par niveau de réchauffement</h2>
-
-        <p>
-          Une saison du futur ne se choisit pas par sa date, mais par le
-          réchauffement du monde par rapport à 1850-1900&nbsp;: le climat
-          actuel (proche de +1,5&nbsp;°C), puis +2, +2,5, +3, +3,5 et
-          +4&nbsp;°C. La date à laquelle le monde atteint un réchauffement
-          dépend des émissions à venir&nbsp;; le climat d'un monde à
-          +3&nbsp;°C, lui, ne dépend guère du chemin pris pour y arriver.
-        </p>
-
-        <p>
-          <strong>Quelles années&nbsp;?</strong> L'Europe se réchauffe plus
-          vite que le monde&nbsp;: d'après la médiane des modèles climatiques
-          de l'Atlas du GIEC, elle est vers +2,8&nbsp;°C quand le monde atteint
-          +2&nbsp;°C. Pour chaque niveau, le site retient les années de la
-          simulation où le réchauffement de l'Europe, lissé sur 21 ans, est
-          proche de cette valeur&nbsp;; chaque année appartient à un seul
-          niveau. La température propre de l'année n'intervient pas&nbsp;: un
-          niveau garde ses étés frais et ses étés chauds. Le climat actuel est
-          celui observé en Europe sur 2016-2025. Les années viennent de deux
-          scénarios d'émissions du même couple de modèles, élevées et très
-          élevées&nbsp;; +4&nbsp;°C n'est atteint qu'avec des émissions très
-          élevées.
-        </p>
-
-        <figure class="doc-figure">
-          <a href="/static/img/doc_paquets.webp">
-            <img
-              src="/static/img/doc_paquets.webp"
-              width="1500"
-              height="810"
-              loading="lazy"
-              alt="Nuages de points, un par niveau, de gauche à droite&nbsp;: le passé observé de 1976 à 2025 sans la tendance, le climat actuel, puis un monde à +2, +2,5, +3, +3,5 et +4&nbsp;°C. Chaque point est la température moyenne d'une année en Europe. Les nuages montent de 0,4 à 0,9&nbsp;°C d'un niveau au suivant, et chacun s'étale sur 1 à 2&nbsp;°C, si bien que les années les plus fraîches d'un niveau rejoignent les plus chaudes du précédent."
-            />
-          </a>
-          <figcaption>
-            Chaque point est une année servie par le site&nbsp;: sa température
-            moyenne en Europe, par rapport à 1850-1900. Trait noir&nbsp;: la
-            moyenne du niveau&nbsp;; zone grise&nbsp;: plus ou moins un écart
-            type&nbsp;; tirets bleus&nbsp;: le réchauffement de l'Europe quand
-            le monde atteint ce niveau (pour le climat actuel, l'observé de
-            2016-2025). À gauche, les années observées de 1976 à 2025, sans le
-            réchauffement survenu pendant la période&nbsp;: elles varient
-            autant d'une année à l'autre que celles d'un niveau. Cliquer pour
-            agrandir.
-          </figcaption>
-        </figure>
-
-        <p>
-          <strong>Quelle date&nbsp;?</strong> Les dates annoncées supposent
-          que les politiques climatiques en vigueur en 2025 se poursuivent
-          (scénario «&nbsp;Medium&nbsp;» de la nouvelle génération de scénarios,
-          CMIP7). Elles viennent d'un modèle de climat simplifié, calibré sur
-          l'évaluation du GIEC et lancé 841 fois pour couvrir l'incertitude sur
-          la réponse du climat. «&nbsp;Aux alentours de&nbsp;» donne l'année où
-          la moitié des simulations ont atteint le niveau, «&nbsp;possiblement
-          dès&nbsp;» celle où une sur six l'a atteint, arrondies à 5 ans&nbsp;:
-          vers 2045 (dès 2035) pour +2&nbsp;°C, 2070 (dès 2055) pour
-          +2,5&nbsp;°C, 2100 (dès 2070) pour +3&nbsp;°C. Le monde a une chance
-          sur quatre d'atteindre +3,5&nbsp;°C avant 2100, moins d'une sur dix
-          pour +4&nbsp;°C. Avec des émissions plus fortes, ces niveaux arrivent
-          plus tôt&nbsp;; plus faibles, plus tard, ou jamais.
-        </p>
-
-        <figure class="doc-figure">
-          <a href="/static/img/doc_trajectoires.webp">
-            <img
-              src="/static/img/doc_trajectoires.webp"
-              width="1575"
-              height="780"
-              loading="lazy"
-              alt="Deux graphiques côte à côte, de 1950 à 2100, réchauffement par rapport à 1850-1900. À gauche l'Europe, à droite le monde, pour quatre scénarios d'émissions (faibles, intermédiaires, élevées, très élevées), avec la courbe observée en Europe. En 2100, l'Europe se réchauffe d'environ 2,5&nbsp;°C avec des émissions faibles et de 6&nbsp;°C avec des émissions très élevées&nbsp;; le monde de 2 à 5&nbsp;°C. Des lignes repèrent +1,5 à +4&nbsp;°C sur le graphique du monde&nbsp;; chaque courbe les franchit à une date différente."
-            />
-          </a>
-          <figcaption>
-            Réchauffement de l'Europe (à gauche) et du monde (à droite), en
-            moyenne sur 20 ans, selon les émissions&nbsp;: médiane des modèles
-            climatiques de l'Atlas du GIEC et fourchette où se trouvent deux
-            modèles sur trois. Les pointillés du monde sont les niveaux du
-            site&nbsp;: chaque scénario les franchit à sa propre date. Le
-            losange violet est le réchauffement mondial attendu en 2100 avec
-            les politiques en place fin 2020, selon le GIEC (3,2&nbsp;°C,
-            de 2,2 à 3,5&nbsp;°C)&nbsp;; pour l'Europe, il est converti par la
-            relation entre l'Europe et le monde dans les modèles. Cliquer pour
-            agrandir.
-          </figcaption>
-        </figure>
-
-        <p>
-          <strong>Et l'année de la simulation&nbsp;?</strong> Elle n'est pas
-          une date du futur&nbsp;: elle n'apparaît que dans «&nbsp;D'où
-          viennent ces journées&nbsp;», sous les journées, et dans l'adresse de
-          la page avec son scénario, pour retrouver ou partager la même saison.
-        </p>
-      </section>
-
-      <section>
-        <h2 id="correction">La correction du modèle</h2>
-
-        <p>
-          Un modèle climatique a ses biais&nbsp;: un peu trop froid ici, trop
-          pluvieux là. Chaque grandeur simulée est donc corrigée, maille par
-          maille et mois par mois, en comparant sur {{calibration}} la distribution
-          des journées du modèle à celle des données passées (ERA5, E-OBS
-          pour les températures). La correction porte sur chaque
-          niveau de la distribution (les journées froides, moyennes,
-          chaudes), et non sur la seule moyenne. Elle conserve l'évolution que
-          le modèle simule d'ici 2100&nbsp;: un jour chaud de 2080 reste plus
-          chaud qu'un jour chaud de 1990.
-        </p>
-
-        <p>
-          Les températures du modèle sont corrigées contre E-OBS (ou ERA5-Land
-          et ERA5 là où il manque), sur une grille de 0,1°&nbsp;; les autres
-          grandeurs contre ERA5, sur sa grille de 0,25°. Dans les deux cas, un
-          lieu est lu au même endroit, et contre la même référence, dans le
-          passé et dans le futur. Sur les petites îles, sans maille à 0,1°,
-          les températures restent à 0,25°.
-        </p>
-      </section>
-
-      <section>
-        <h2 id="journee">Ce qu'affiche une journée</h2>
-
-        <ul class="rules">
-          <li>
-            <strong>Températures minimale et maximale</strong> de la journée,
-            à 2&nbsp;m.
-          </li>
-          <li>
-            <strong>Précipitations</strong>, cumul de la journée, toutes
-            formes confondues.
-          </li>
-          <li>
-            <strong>Vent moyen</strong> de la journée, à 10&nbsp;m. Ce n'est ni
-            une rafale ni un maximum.
-          </li>
-          <li>
-            <strong>Le ciel</strong>&nbsp;: neige si les précipitations
-            atteignent 1&nbsp;mm et la température moyenne est sous
-            1,5&nbsp;°C&nbsp;; pluie si elles atteignent 1&nbsp;mm&nbsp;;
-            sinon couvert au-delà de 70&nbsp;% de nébulosité, nuageux au-delà
-            de 30&nbsp;%, dégagé en dessous. Une moyenne journalière ne dit pas
-            la forme de la journée&nbsp;: le pictogramme décrit un type de
-            journée.
-          </li>
-          <li>
-            <strong>La chaleur humide</strong>, lue sur la température humide
-            moyenne de la journée, calculée à partir de la température et de
-            l'humidité relative (Stull, 2011)&nbsp;: «&nbsp;chaleur
-            humide&nbsp;» à partir de 26&nbsp;°C, «&nbsp;extrême&nbsp;» à
-            partir de 30&nbsp;°C. Un niveau élevé signale un danger certain&nbsp;;
-            un niveau modéré n'exclut pas quelques heures difficiles.
-          </li>
-        </ul>
-
-        <p>
-          Les mêmes règles s'appliquent aux journées passées et simulées.
-        </p>
-      </section>
-
-      <section>
-        <h2 id="normales">La comparaison aux normales</h2>
-
-        <p>
-          Une normale de saison est la valeur habituelle d'une date en un lieu.
-          Elle est calculée sur la période de référence 1991-2020. Pour
-          chaque date, c'est la moyenne
-          des 30&nbsp;années de référence sur 15&nbsp;jours centrés sur cette
-          date, soit environ 450&nbsp;valeurs, au même lieu, d'après les
-          données passées (E-OBS pour les températures, ERA5 pour le reste).
-        </p>
-        <p>
-          La normale d'une journée simulée est celle du climat observé sur la
-          période de référence, pas celle du modèle&nbsp;: l'écart mesure le
-          changement par rapport au climat connu.
-        </p>
-
-        <ul class="rules">
-          <li>
-            <strong>L'écart du jour.</strong> Au survol d'une journée du
-            calendrier, un encadré à droite des températures maximale et
-            minimale donne leur écart à la normale, arrondi au degré&nbsp;:
-            rouge au-dessus, bleu en dessous, gris à zéro. Il devient rouge
-            foncé ou bleu foncé à partir de 5&nbsp;°C d'écart, le seuil
-            d'une journée anormalement chaude ou froide pour DRIAS
-            (Météo-France).
-          </li>
-          <li>
-            <strong>La synthèse</strong>, en tête de la page, compare la
-            période affichée aux mêmes dates des années de référence&nbsp;:
-            écart de température moyen, nombre de jours au-delà de certains
-            seuils et cumul de pluie. Les seuils sont ceux de DRIAS&nbsp;:
-            35&nbsp;°C pour les jours de très forte chaleur, plus de
-            20&nbsp;°C la nuit pour les nuits tropicales, plus de 25&nbsp;°C
-            pour les journées estivales, moins de 0&nbsp;°C pour le gel. Le
-            seuil de 40&nbsp;°C est propre au site.
-          </li>
-          <li>
-            <strong>Le rang de la saison.</strong> Sous le titre de la
-            synthèse, une phrase situe la saison affichée parmi les saisons
-            observées au même lieu depuis 1970&nbsp;: «&nbsp;Plus chaud que
-            les 56 étés observés de 1970 à 2025&nbsp;», ou «&nbsp;Seuls 2
-            étés observés ont été plus chauds&nbsp;». Le classement compare
-            la moyenne des températures maximales sur les mêmes dates. Une
-            saison simulée est ainsi comparée à ce qui a été mesuré, et non
-            aux autres saisons de la simulation.
-          </li>
-          <li>
-            <strong>Le type de saison.</strong> Le formulaire permet de
-            demander, plutôt qu'une année, une saison fraîche, normale ou
-            chaude d'une époque&nbsp;: les saisons de l'époque sont classées
-            par la moyenne de leurs températures maximales, le cinquième le
-            plus frais et le cinquième le plus chaud formant les deux types
-            extrêmes, et une année est tirée au hasard dans le type demandé.
-            La synthèse le rappelle et propose de tirer une autre année.
-          </li>
-          <li>
-            <strong>Le graphique</strong> trace en gris la bande entre les
-            normales des températures minimale et maximale, le cumul
-            normal des précipitations et l'eau du sol normale, moyenne du
-            bilan hydrique des 30 années de référence au même jour, y
-            compris pour une année simulée. Autour de cette normale, une
-            bande va de l'année la plus sèche (en brun) à la plus humide (en
-            bleu) des 30 années, comme sur l'indicateur de sécheresse des sols
-            de Météo-France&nbsp;: une courbe sous la bande brune est plus
-            sèche que tout ce qu'a connu la période de référence.
-          </li>
-        </ul>
-      </section>
-
-      <section>
         <h2 id="limites">Les limites</h2>
 
         <ul class="rules">
@@ -458,11 +546,18 @@
           </li>
           <li>
             <strong>Un seul modèle.</strong> Une autre simulation donnerait
-            une autre suite de journées. Les niveaux de réchauffement réunissent
-            les années de deux scénarios d'émissions de ce modèle, et ce modèle
-            se réchauffe moins que la plupart des autres&nbsp;: il n'atteint pas
-            plus de +4&nbsp;°C. Une saison affichée est un tirage possible, pas
-            une valeur attendue.
+            une autre suite de journées. Les décennies puisent dans deux
+            scénarios d'émissions de ce modèle, rangés par leur réchauffement.
+            Une saison affichée est un tirage possible, pas une valeur
+            attendue.
+          </li>
+          <li>
+            <strong>Un seul scénario d'émissions pour les dates.</strong> Le
+            rattachement d'un réchauffement à une décennie suppose que les
+            politiques en vigueur en 2025 se poursuivent. Des émissions plus
+            fortes avanceraient chaque climat, des émissions plus faibles le
+            retarderaient. La correspondance entre l'Europe et le monde est
+            celle de la médiane des modèles, à quelques dixièmes de degré près.
           </li>
           <li>
             <strong>Les cumuls de pluie sont exploitables, les intensités
@@ -470,75 +565,13 @@
             que les cumuls.
           </li>
           <li>
+            <strong>La neige.</strong> Le modèle se réchauffant en retard sur
+            les observations, le recul de la neige moyenne est plutôt
+            sous-estimé&nbsp;; la neige des journées simulées est un peu trop
+            fréquente en plaine.
+          </li>
+          <li>
             <strong>L'Europe seulement</strong>, pour le moment.
-          </li>
-          <li>
-            <strong>La neige au sol.</strong> Sous le diagramme du climat du
-            lieu, le nombre de jours avec de la neige au sol, de novembre à
-            avril, en moyenne par hiver. Il est calculé à partir des
-            températures et des précipitations&nbsp;: la neige s'accumule les
-            jours où la température moyenne est sous 0,5&nbsp;°C et fond dès
-            qu'il dégèle. Comparé aux hauteurs de neige mesurées par environ
-            1&nbsp;500 stations européennes (ECA&amp;D), ce calcul s'écarte
-            d'une semaine par hiver environ. Pour une période simulée, le
-            nombre observé en 1991-2020 est multiplié par l'évolution que le
-            modèle donne depuis ces années. Le modèle se réchauffant en retard
-            sur les observations, le recul de la neige est plutôt
-            sous-estimé. Le nombre n'est pas donné là où la neige est trop
-            rare pour être chiffrée, ni là où la maille de calcul dépasse
-            800&nbsp;m sans que l'altitude du lieu soit connue.
-          </li>
-          <li>
-            <strong>L'eau du sol.</strong> Sous les précipitations, le
-            graphique des résultats et la carte montrent la part de la
-            réserve utile du sol encore disponible chaque jour&nbsp;: 100&nbsp;%
-            quand le sol tient toute l'eau qu'il peut garder pour les plantes,
-            0&nbsp;% quand les racines n'en tirent plus rien. Ce n'est pas
-            une mesure&nbsp;: c'est un bilan hydrique journalier, celui d'une
-            prairie de référence (méthode FAO-56), rempli par la pluie et la
-            fonte de la neige, vidé par l'évaporation et la transpiration de
-            l'herbe. La réserve utile de chaque maille vient de la base
-            européenne des sols, sur un mètre au plus ; là où elle n'a
-            rien (quelques mailles d'Islande et de Norvège), elle vaut
-            100&nbsp;mm. Une forêt, aux
-            racines plus profondes, ou une culture réelle se comporteraient
-            autrement. Sous 50&nbsp;%, l'herbe commence à manquer d'eau.
-            La carte propose aussi l'anomalie d'humidité du sol&nbsp;: la même
-            eau comparée à sa normale, la moyenne de 1991-2020 (ERA5) au même
-            jour de l'année, en points de réserve utile. Négative, le sol est
-            plus sec que d'habitude. Une année simulée se lit par rapport au
-            climat actuel. Là où le sol est normalement vide en été, elle ne
-            peut pas descendre et reste proche de zéro.
-          </li>
-          <li>
-            <strong>Les jours de neige au sol.</strong> Le même calcul est
-            fait pour chaque journée affichée&nbsp;: le bas de la tuile en
-            blanc et un fond bleuté sur le graphique des
-            précipitations marquent les jours où de la neige tient au sol,
-            et une phrase donne leur nombre et la plus longue période
-            enneigée. Ce n'est pas une mesure&nbsp;: les dates sont justes à
-            quelques jours près, moins bien en montagne, et aucune épaisseur
-            n'est donnée. Pour une année simulée, c'est la neige d'un hiver
-            possible du modèle, qui en donne un peu trop en plaine&nbsp;: ce
-            compte n'est pas celui du diagramme du climat, recalé sur le
-            passé. Rien n'est marqué là où la neige est trop rare dans le
-            modèle.
-          </li>
-          <li>
-            <strong>L'altitude du lieu.</strong> Les températures sont
-            connues par mailles d'environ 8&nbsp;km de côté. En montagne, la
-            maille peut être bien plus haute qu'une ville de vallée, ou plus
-            basse qu'un sommet. Les températures sont donc ramenées de
-            l'altitude moyenne de la maille à celle du lieu, par un gradient
-            propre à chaque mois&nbsp;: de 2,4&nbsp;°C par kilomètre pour les
-            minimales de janvier à 8,4&nbsp;°C par kilomètre pour les
-            maximales d'avril et de mai. Ces gradients sont estimés sur
-            environ 1&nbsp;600 stations européennes (ECA&amp;D). Ils corrigent
-            la moyenne, pas chaque journée&nbsp;: une inversion de
-            température en fond de vallée reste mal rendue. Les
-            précipitations ne sont pas corrigées de l'altitude. Les deux
-            altitudes sont données sous «&nbsp;D'où viennent ces
-            journées&nbsp;».
           </li>
         </ul>
       </section>
@@ -564,6 +597,14 @@
             enseignement)&nbsp;: ce site est gratuit et non commercial.
           </dd>
 
+          <dt>Température mondiale observée</dt>
+          <dd>
+            ERA5, moyenne mondiale annuelle par rapport à 1850-1900,
+            Copernicus Climate Change Service, Global Climate Highlights 2025
+            (<a href="https://climate.copernicus.eu/GCH2025-graphics-gallery">climate.copernicus.eu</a>).
+            <span lang="en">Generated using Copernicus Climate Change Service information.</span>
+          </dd>
+
           <dt>Simulation climatique</dt>
           <dd>
             CORDEX {{domain}}&nbsp;: <span class="mono">{{driving_id}}</span>
@@ -571,7 +612,19 @@
             {{scenario}}, via {{provider}}
           </dd>
 
-          <dt>Niveaux de réchauffement</dt>
+          <dt>Trajectoire du réchauffement</dt>
+          <dd>
+            Scénario Medium de ScenarioMIP-CMIP7&nbsp;: van Vuuren, D. et al.,
+            2026&nbsp;: The Scenario Model Intercomparison Project for CMIP7
+            (ScenarioMIP-CMIP7), <i>Geoscientific Model Development</i>, 19,
+            2627-2656,
+            <a href="https://doi.org/10.5194/gmd-19-2627-2026">doi:10.5194/gmd-19-2627-2026</a>.
+            Réchauffement calculé avec le modèle FaIR&nbsp;2.2 et son ensemble
+            calibré de 841 membres, par le code de l'article
+            (<a href="https://zenodo.org/records/20713582">zenodo.org/records/20713582</a>).
+          </dd>
+
+          <dt>Réchauffement de l'Europe et du monde</dt>
           <dd>
             Atlas du GIEC (AR6, groupe I), modèles CMIP6 moyennés sur les
             régions de référence&nbsp;: Iturbide, M. et al., 2020&nbsp;: An
