@@ -618,6 +618,8 @@ Nombre effectif : 1 / somme des poids au carré. Une même année peut apparteni
 
 Ajout (22/12/2026) : sous-partie « Un modèle global, un modèle régional » dans « D'où viennent les journées ? », avec `doc_modeles.webp` (`figures/niveaux/doc_modeles.py`) : température moyenne de juillet 2050 brute, SSP3-7.0, MPI-ESM1-2-HR sur la Terre (projection orthographique, 384 x 192 mailles), ICON-CLM sur l'Europe (grille à pôle tourné), zoom sur les Alpes (78 mailles du global, 3885 du régional ; 14,4 à 29,3 °C contre 7,6 à 29,0 °C). Données (24 Mo) dans `data/cordex/schema`, `PROVENANCE.md` ; le modèle global vient du miroir CEDA (absent du catalogue STAC d'ESGF, THREDDS du DKRZ en erreur 502), le régional lu par plages d'octets (une année sur dix).
 
+Ajout (22/12/2026) : exemple de correction dans « La correction du modèle », `doc_correction.webp` (`figures/niveaux/doc_correction.py`, LaCie branché) : Paris, maille (48,9 ; 2,4), juillet, violons. 1970-2014 : Tn E-OBS 14,6 °C, brut 16,3, corrigé 14,6 ; Tx 24,8, 24,7, 24,8. 2071-2100 (SSP3-7.0) : Tn brut 18,5, corrigé 16,8 ; Tx 27,4 et 27,4. Réchauffement identique brut et corrigé (Tn +2,2 K, Tx +2,7 K). Juillet Tx seul écarté : biais brut presque nul à Paris (−0,1 K), Tn de juillet le plus fort biais de l'année (+1,7 K).
+
 ### Restes
 
 - Fichiers et textes de niveaux qui ne servent plus au visiteur : `cmip7_medium_dates.csv`, la sortie publique de `paquets.py` et `trajectoires.py`.
