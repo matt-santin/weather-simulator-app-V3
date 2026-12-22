@@ -70,7 +70,10 @@
         <h2 id="doc-toc-title" class="doc-toc-title">Sommaire</h2>
         <ol>
           <li><a href="#decennies">Le futur, décennie par décennie</a></li>
-          <li><a href="#journees">D'où viennent les journées&nbsp;?</a></li>
+          <li>
+            <a href="#journees">D'où viennent les journées&nbsp;?</a>
+            <ol><li><a href="#modeles">Un modèle global, un modèle régional</a></li></ol>
+          </li>
           <li><a href="#journee">Ce qu'affiche une journée</a></li>
           <li><a href="#saison">Situer une saison</a></li>
           <li>
@@ -247,6 +250,77 @@
           élevées est aussi utilisée. Ces journées ne sont pas des
           prévisions&nbsp;: ce sont des journées plausibles dans le climat de
           leur décennie.
+        </p>
+
+        <h3 id="modeles">Un modèle global, un modèle régional</h3>
+
+        <p>
+          <strong>Le modèle global</strong> ({{driving}}) simule toute la
+          Terre&nbsp;: l'atmosphère, l'océan, la glace de mer et les sols, et
+          leurs échanges. C'est lui qui répond à l'évolution des gaz à effet
+          de serre et des aérosols, et qui fixe le réchauffement, les grands
+          courants et la circulation des dépressions et des anticyclones. Son
+          atmosphère est découpée en mailles d'environ 100&nbsp;km de côté
+          (384 sur 192 dans le monde). À cette échelle, les Alpes ne sont
+          qu'un plateau arrondi, la Corse n'existe pas et la Sardaigne tient
+          en deux mailles, et une ville est noyée dans une maille qui couvre une partie de
+          sa région.
+        </p>
+
+        <p>
+          <strong>Pourquoi ne pas tout calculer à 12&nbsp;km&nbsp;?</strong>
+          Diviser la taille des mailles par huit multiplie leur nombre par
+          soixante-quatre, et oblige à avancer le calcul par pas de temps plus
+          courts. Simuler toute la planète, océan compris, sur deux siècles à
+          cette finesse reste hors de portée pour ce type de projections.
+        </p>
+
+        <p>
+          <strong>Le modèle régional</strong> ({{regional}}) ne simule que
+          l'Europe, avec ses abords (Afrique du Nord, Proche-Orient, une
+          partie de l'Atlantique), en mailles de 12&nbsp;km. À ses bords, il
+          reçoit, tout au long de la simulation, l'état de l'atmosphère calculé par le modèle
+          global&nbsp;: vent, température, humidité, pression. Il reçoit aussi
+          la température de la mer. À l'intérieur, il recalcule lui-même la
+          météo, avec un relief, des côtes et des sols bien plus détaillés. C'est la descente d'échelle dynamique, que coordonne le
+          programme CORDEX.
+        </p>
+
+        <figure class="doc-figure">
+          <a href="/static/img/doc_modeles.webp">
+            <img
+              src="/static/img/doc_modeles.webp"
+              width="1575"
+              height="1440"
+              loading="lazy"
+              alt="Quatre cartes de la température moyenne de juillet 2050, simulée, avant correction. En haut à gauche, la Terre vue de l'espace par le modèle global {{driving}}, en mailles d'environ 100&nbsp;km, avec le cadre du domaine européen. En haut à droite, l'Europe vue par le modèle régional {{regional}}, en mailles de 12&nbsp;km, avec un cadre sur les Alpes. En bas, les Alpes, à gauche par le modèle global (quelques grands carrés, entre 14 et 29&nbsp;°C), à droite par le modèle régional (l'arc alpin se dessine, jusqu'à 8&nbsp;°C sur les sommets)."
+            />
+          </a>
+          <figcaption>
+            Température moyenne de juillet 2050, telle que la simulent les deux
+            modèles, avant correction. 1&nbsp;: le modèle global et, encadré,
+            le domaine du modèle régional. 2&nbsp;: le modèle régional, et,
+            encadrées, les Alpes. 3 et 4&nbsp;: les Alpes vues par chacun, avec
+            son propre trait de côte. Cliquer pour agrandir.
+          </figcaption>
+        </figure>
+
+        <p>
+          <strong>Ce que la finesse apporte.</strong> Sur les Alpes, le modèle
+          global donne en juillet 2050 des moyennes de 14 à 29&nbsp;°C&nbsp;;
+          le modèle régional descend à 8&nbsp;°C sur les sommets, dessine les
+          vallées, la plaine du Pô, les côtes de la Ligurie et de
+          l'Adriatique. Les pluies, qui dépendent beaucoup du relief, sont
+          elles aussi mieux placées.
+        </p>
+
+        <p>
+          <strong>Ce qu'elle n'apporte pas.</strong> Le modèle régional hérite
+          du climat d'ensemble du modèle global&nbsp;: son réchauffement, ses
+          saisons plus ou moins sèches, la trajectoire de ses dépressions. Si
+          le modèle global se trompe à grande échelle, le modèle régional se
+          trompe avec lui. C'est l'une des raisons de la correction décrite
+          ci-dessous, et de la limite «&nbsp;un seul modèle&nbsp;».
         </p>
 
         <p>
@@ -609,7 +683,11 @@
           <dd>
             CORDEX {{domain}}&nbsp;: <span class="mono">{{driving_id}}</span>
             ({{member}}) et <span class="mono">{{regional_id}}</span>, historique puis
-            {{scenario}}, via {{provider}}
+            {{scenario}}, via {{provider}}. Schéma «&nbsp;Un modèle global, un
+            modèle régional&nbsp;»&nbsp;: sorties mensuelles du modèle global
+            <span class="mono">{{driving_id}}</span> (CMIP6, DKRZ, licence
+            <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>)
+            et du modèle régional, juillet 2050, non corrigées.
           </dd>
 
           <dt>Trajectoire du réchauffement</dt>
