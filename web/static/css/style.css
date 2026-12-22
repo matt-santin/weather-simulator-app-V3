@@ -3677,9 +3677,6 @@ body.maps {
    and button pale. */
 .period-change {
   margin-top: calc(var(--space) * 3);
-  --mode: #f3f1ec;
-  --button: #e6e2d9;
-  --button-edge: #d6d0c4;
 }
 
 .period-change[hidden] {
@@ -3696,35 +3693,57 @@ body.maps {
 }
 
 .period-change[open] > summary {
-  margin-bottom: calc(var(--space) * 4);
+  margin-bottom: calc(var(--space) * 2);
 }
 
 .period-frame {
-  max-width: 52rem;
-  padding: calc(var(--space) * 4) calc(var(--space) * 5);
+  width: fit-content;
+  max-width: 100%;
+  padding: calc(var(--space) * 3) calc(var(--space) * 4);
   border: 1px solid var(--rule);
   border-radius: 10px;
 }
 
-.period-frame select {
-  font-size: 1.05rem;
+/* One row: period, season, year or kind, the button; wrapped on a phone. */
+.period-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: calc(var(--space) * 2) calc(var(--space) * 4);
 }
 
-.period-frame .epoch-when > .epoch-when-year {
-  font-size: 1.5rem;
+.period-field {
+  display: grid;
+  gap: calc(var(--space) * 0.5);
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
 }
 
-.period-frame .epoch-tick.on {
-  font-weight: 600;
+.period-field[hidden] {
+  display: none;
+}
+
+.period-field select {
+  width: auto;
+  padding: calc(var(--space) * 1) 0;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 0.95rem;
+}
+
+.period-go {
+  margin: 0;
 }
 
 .period-go button {
-  padding: calc(var(--space) * 2.5) calc(var(--space) * 6);
+  padding: calc(var(--space) * 1.5) calc(var(--space) * 4);
   border: 0;
   border-radius: 999px;
   background: var(--cool);
   color: #fff;
   font: inherit;
+  font-size: 0.9rem;
   cursor: pointer;
 }
 
@@ -3734,9 +3753,12 @@ body.maps {
 }
 
 .period-form .status {
-  min-height: 1.2em;
-  margin: calc(var(--space) * 2) 0 0;
+  margin: calc(var(--space) * 1.5) 0 0;
   color: var(--ink-soft);
+}
+
+.period-form .status:empty {
+  display: none;
 }
 
 /* The year of the simulation of a season of the future: small, for whoever looks for it (22/12/2026). */

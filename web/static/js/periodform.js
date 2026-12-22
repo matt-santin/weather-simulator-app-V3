@@ -10,8 +10,8 @@
  * - `drawSeason`: a season of that kind in that climate, at a place, drawn
  *   once `/api/kinds` has ranked the seasons there.
  *
- * `periodFrame` builds the whole form (past by year, or future by kind) for
- * the pages that have no markup of their own for it: the results page.
+ * `periodFrame` builds a compact form of the same choice (past by year, or
+ * future by kind) for the results page.
  */
 
 import { refuse } from "./bounds.js";
@@ -19,7 +19,7 @@ import { el } from "./dom.js";
 import { seasonKinds } from "./fetch.js";
 import { texts } from "./i18n.js";
 import {
-  DRAWN, anyYearOf, dayOf, draw, epochLabel, extraLabels, extrasOf, kindChoices, warmingTrack,
+  DRAWN, anyYearOf, dayOf, draw, epochLabel, extraLabels, extrasOf, kindChoices, kindLabels, kindsOf, warmingTrack,
 } from "./kinds.js";
 import { rangeOf, yearsFor } from "./season.js";
 
@@ -184,118 +184,91 @@ export function pastYears(config, season, latitude) {
 let frames = 0;
 
 /**
- * The whole choice, built here (results page, 22/12/2026): two tabs, the past
- * by season and year, the future by climate, season and kind, then a button.
- * The markup and the classes are those of the home form, so it reads the same.
+ * The whole choice in one compact row (results page, 22/12/2026): the period
+ * (the past, a decade or the world after, with its warming), the season, then
+ * the year for the past or the kind for the future, and a button. No slider:
+ * the home form is the place for it.
  *
- * `initial`: { mode: "season" | "kind", season, year, epoch, kind }. On the
- * button: `onSeason({ season, year })` for the past, `onKind({ season, epoch,
- * kind })` for the future; either may return a message to show.
+ * `initial`: { season, year, epoch (null for the past), kind }. On the button:
+ * `onSeason({ season, year })` for the past, `onKind({ season, epoch, kind })`
+ * for the future; either may return a message to show.
  */
 export function periodFrame({ config, latitude, initial, onSeason, onKind }) {
   frames += 1;
   const id = (name) => `pf${frames}-${name}`;
   const words = texts.form;
   const span = observedYears(config);
-  const tab = (mode, text) => el("button", {
-    className: "mode", text, attrs: { type: "button", "aria-pressed": "false", "aria-controls": id(mode) },
-  });
-  const seasonTab = tab("season", span ? words.modeSeasonYears(span.first, span.last) : words.modeSeason);
-  const kindTab = tab("kind", words.modeKind);
-
-  const field = (name, label, control, className = "field") =>
-    el("p", { className }, [el("label", { text: label, attrs: { for: id(name) } }), control]);
+  const PAST = "";
   const select = (name) => el("select", { attrs: { id: id(name) } });
+  const field = (name, label, control) =>
+    el("p", { className: "period-field" }, [el("label", { text: label, attrs: { for: id(name) } }), control]);
 
-  // The past: a season, a year.
-  const seasonPick = select("season-past");
+  const periodPick = select("period");
+  const levels = futureClimates(config);
+  periodPick.replaceChildren(
+    el("option", { text: span ? texts.maps.epochPast(span.first, span.last) : texts.maps.pastNotch, attrs: { value: PAST } }),
+    ...levels.map((epoch) => el("option", {
+      text: `${words.epochs[epoch.id] ?? epoch.id} (${words.levelYear(epoch)})`, attrs: { value: epoch.id },
+    })),
+  );
+  periodPick.value = initial.epoch && levels.some((e) => e.id === initial.epoch) ? initial.epoch : PAST;
+
+  const seasonPick = select("season");
+  fillSeasons([seasonPick], initial.season);
   const yearPick = select("year");
-  const seasonPanel = el("div", { className: "dates", attrs: { id: id("season") } }, [
-    field("season-past", words.season, seasonPick),
-    field("year", words.year, yearPick),
-  ]);
-
-  // The future: a climate, a season, a kind.
-  const slider = el("input", { attrs: { type: "range", id: id("epoch"), min: "0", max: "0", step: "1", value: "0" } });
-  const climateName = el("output", { className: "epoch-name", attrs: { for: id("epoch") } });
-  const ticks = el("span", { className: "epoch-ticks" });
-  const whenYear = el("span", { className: "epoch-when-year", attrs: { "aria-hidden": "true" } });
-  const whenText = el("span", { attrs: { "aria-live": "polite" } });
-  const whenNote = el("p", { className: "hint-text", attrs: { id: id("epoch-note"), role: "tooltip" } });
-  whenNote.hidden = true;
-  const whenBox = el("div", { className: "epoch-when" }, [
-    whenYear, whenText,
-    el("button", {
-      className: "hint", text: "?",
-      attrs: { type: "button", "data-hint": "true", "aria-expanded": "false", "aria-controls": id("epoch-note"), "aria-label": words.epochHint },
-    }),
-    whenNote,
-  ]);
-  const kindSeason = select("season-kind");
   const kindPick = select("kind");
-  const kindLabel = el("label", { attrs: { for: id("kind") } });
-  const extras = el("div", { className: "kind-extras" });
-  const kindPanel = el("div", { className: "kind-panel", attrs: { id: id("kind") + "-panel" } }, [
-    el("div", { className: "dates kinds" }, [
-      el("div", { className: "field epoch" }, [
-        el("span", { className: "label-row" }, [el("label", { text: words.epoch, attrs: { for: id("epoch") } })]),
-        climateName, slider, ticks,
-      ]),
-      whenBox,
-      field("season-kind", words.season, kindSeason, "field season-field"),
-      el("p", { className: "field kind-field" }, [kindLabel, kindPick]),
-    ]),
-    extras,
-  ]);
-  kindTab.setAttribute("aria-controls", kindPanel.id);
+  const yearField = field("year", words.year, yearPick);
+  const kindField = field("kind", texts.maps.kind, kindPick);
 
-  const status = el("p", { className: "status", attrs: { "aria-live": "polite" } });
-  const goButton = el("button", { text: words.submit, attrs: { type: "submit" } });
-  const form = el("form", { className: "period-form" }, [
-    el("div", { className: "modes", attrs: { role: "group" } }, [seasonTab, kindTab]),
-    seasonPanel, kindPanel,
-    el("p", { className: "period-go" }, [goButton]),
-    status,
-  ]);
-
-  fillSeasons([seasonPick, kindSeason], initial.season);
   function fillYears() {
     const years = pastYears(config, seasonPick.value, latitude);
     const kept = Number(yearPick.value) || initial.year || span?.last;
     yearPick.replaceChildren(...years.map((y) => el("option", { text: String(y), attrs: { value: String(y) } })));
     if (years.length) yearPick.value = String(Math.min(Math.max(kept, years[0]), years.at(-1)));
   }
-  seasonPick.addEventListener("change", fillYears);
-  fillYears();
-  const levels = futureClimates(config);
-  const climate = wireClimate({
-    input: slider, name: climateName, ticks, levels,
-    initial: initial.epoch ?? config.epochs_default,
-    when: { box: whenBox, year: whenYear, text: whenText, note: whenNote },
-  });
-  const kind = wireKind({ season: kindSeason, kind: kindPick, label: kindLabel, extras, initial: initial.kind ?? "warm" });
-
-  let mode = initial.mode;
-  function show(next) {
-    mode = next;
-    seasonPanel.hidden = mode !== "season";
-    kindPanel.hidden = mode !== "kind";
-    seasonTab.setAttribute("aria-pressed", String(mode === "season"));
-    kindTab.setAttribute("aria-pressed", String(mode === "kind"));
+  function fillKinds() {
+    const kept = kindPick.value || initial.kind || "warm";
+    const labels = kindLabels(seasonPick.value);
+    const offered = kindsOf(seasonPick.value);
+    kindPick.replaceChildren(...offered.map((kind) => el("option", { text: labels[kind], attrs: { value: kind } })));
+    kindPick.value = offered.includes(kept) ? kept : "warm";
+  }
+  function show() {
+    const past = periodPick.value === PAST;
+    yearField.hidden = !past;
+    kindField.hidden = past;
     status.textContent = "";
   }
-  seasonTab.addEventListener("click", () => show("season"));
-  kindTab.addEventListener("click", () => show("kind"));
-  show(mode);
+  seasonPick.addEventListener("change", () => {
+    fillYears();
+    fillKinds();
+  });
+  periodPick.addEventListener("change", show);
+
+  const status = el("p", { className: "status", attrs: { "aria-live": "polite" } });
+  const goButton = el("button", { text: words.submit, attrs: { type: "submit" } });
+  const form = el("form", { className: "period-form" }, [
+    el("div", { className: "period-row" }, [
+      field("period", words.epoch, periodPick),
+      field("season", words.season, seasonPick),
+      yearField, kindField,
+      el("p", { className: "period-go" }, [goButton]),
+    ]),
+    status,
+  ]);
+  fillYears();
+  fillKinds();
+  show();
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     goButton.disabled = true;
-    if (mode === "kind") status.textContent = words.drawing;
+    const past = periodPick.value === PAST;
+    if (!past) status.textContent = words.drawing;
     try {
-      const message = mode === "season"
+      const message = past
         ? await onSeason({ season: seasonPick.value, year: Number(yearPick.value) })
-        : await onKind({ season: kindSeason.value, epoch: climate.chosen(), kind: kind.chosen() });
+        : await onKind({ season: seasonPick.value, epoch: periodPick.value, kind: kindPick.value });
       status.textContent = message ?? "";
     } finally {
       goButton.disabled = false;

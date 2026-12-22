@@ -287,10 +287,9 @@ function offerChange(config) {
     config,
     latitude: asked.latitude,
     initial: {
-      mode: shownLevel ? "kind" : "season",
       season: shown,
       year: shownLevel ? null : seasonYear(shown, asked.start, asked.end),
-      epoch: shownLevel ?? config.epochs_default,
+      epoch: shownLevel,
       kind: kindsOf(shown).includes(kind) ? kind : "warm",
     },
     onSeason: ({ season: name, year }) => {
@@ -322,7 +321,6 @@ function offerChange(config) {
     },
   });
   holder.querySelector(".period-frame").replaceChildren(frame);
-  wireHints(frame);
   holder.hidden = false;
 }
 
