@@ -5,7 +5,7 @@
 1. web/static/img/doc_rechauffement.webp : réchauffement mondial depuis 1850-1900, observé année par année (ERA5
    annuel de Copernicus, data/c3s), puis scénario Medium de CMIP7 (FaIR, figures/niveaux/cmip7_medium.csv :
    médiane, 17-83 %, 5-95 %) ; une colonne par décennie du site (médiane et 17-83 % au milieu de la décennie,
-   src/app/decennies.csv), et le monde d'après à droite (FaIR en 2300).
+   src/app/decennies.csv), et la fin du XXIIe siècle à droite (FaIR en 2300).
 2. web/static/img/doc_decennies.webp : de quoi est faite chaque décennie, la part des tirages qui tombent dans
    chaque niveau de réchauffement de la simulation (somme des poids de decennies.csv par niveau).
 
@@ -60,7 +60,7 @@ def rechauffement(cent, dec, obs):
     p4 = cols.loc["p4"]
     ax.errorbar(2112, p4.monde, yerr=[[p4.monde - p4.bas], [p4.haut - p4.monde]], fmt="D", color="#6e0f12",
                 ms=6, capsize=3, lw=1.2, zorder=4)
-    ax.text(2112, p4.haut + 0.12, "Monde\nd'après", ha="center", va="bottom", fontsize=8.5, color="#6e0f12")
+    ax.text(2112, p4.haut + 0.12, "Fin du\nXXII$^{\\rm e}$ siècle", ha="center", va="bottom", fontsize=8.5, color="#6e0f12")
     ax.axvline(2104, color=GRIS, lw=0.6, ls=":")
     ax.set_xlim(1958, 2120)
     ax.set_ylim(0, 6.2)
@@ -79,7 +79,7 @@ def contenu(dec):
     part = part.div(part.sum(axis=1), axis=0) * 100
     ordre = sorted([i for i in part.index if i != "p4"]) + ["p4"]
     part = part.loc[ordre]
-    noms = [f"Années\n{i[1:]}" if i != "p4" else "Monde\nd'après" for i in ordre]
+    noms = [f"Années\n{i[1:]}" if i != "p4" else "Fin du\nXXII$^{\\rm e}$ siècle" for i in ordre]
     fig, ax = plt.subplots(figsize=(10.5, 4.6))
     bas = pd.Series(0.0, index=part.index)
     for n in NIVEAUX:

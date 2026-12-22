@@ -145,11 +145,11 @@ export const texts = {
   periodChart: {
     label:
       "Réchauffement mondial depuis 1850-1900 : observé année par année jusqu'en 2025, puis avec les politiques " +
-      "climatiques en vigueur en 2025, médiane et fourchettes jusqu'en 2100, puis les climats proposés par le site, une colonne par décennie, et le monde d'après.",
+      "climatiques en vigueur en 2025, médiane et fourchettes jusqu'en 2100, puis les climats proposés par le site, une colonne par décennie, et la fin du XXIIe siècle.",
     world: "Réchauffement mondial (°C)",
     title: (place) => `Une autre période à ${place}`,
     hint: "Cliquez sur une année passée ou sur une décennie.",
-    after: "Après",
+    after: "2200",
     // A year of the past under the pointer, with its observed global warming.
     yearCaption: (year, value) => `${year} : monde à ${degrees(value)} (observé)`,
     // Under the chart, the climate under the pointer: its median warming and 17-83 % range.
@@ -209,9 +209,10 @@ export const texts = {
     },
     // The old climate (past data), then the warming levels (src/app/levels.py).
     epoch: "Climat",
-    epochs: { old: "Climat passé", ...climates((d) => `Années ${d}`, "Le monde d'après") },
-    // A notch of the slider (21/12/2026): its decade, "Après" for the world after.
-    notch: (epoch) => (decadeOf(epoch.id) ? String(decadeOf(epoch.id)) : "Après"),
+    epochs: { old: "Climat passé", ...climates((d) => `Années ${d}`, "Fin du XXIIe siècle") },
+    // A notch of the slider (21/12/2026): its decade, "2200" for the end of the
+    // 22nd century (22/12/2026).
+    notch: (epoch) => (decadeOf(epoch.id) ? String(decadeOf(epoch.id)) : "2200"),
     epochOption: (label, first, last) => `${label} (${first}-${last})`,
     // A level is named by its warming only (19/12/2026): its dates are said
     // beside the slider (levelBrief) and on the results page (summary.levelWhen).
@@ -224,8 +225,8 @@ export const texts = {
     levelBrief: (epoch) => {
       if (epoch?.world == null) return "";
       if (!decadeOf(epoch.id)) {
-        return "Si les politiques actuelles se prolongent, le réchauffement se stabilise vers +4 °C au cours du " +
-          "siècle prochain. Ce serait le climat durable du monde.";
+        return "Si les politiques actuelles se prolongent, le réchauffement se stabilise vers +4 °C à la fin du " +
+          "XXIIe siècle. Ce serait le climat durable du monde.";
       }
       return `Réchauffement mondial avec les politiques climatiques actuelles, entre ${degrees(epoch.low)} et ` +
         `${degrees(epoch.high)}.`;
@@ -383,7 +384,7 @@ export const texts = {
   // The summary card at the top of the results page (summary.js).
   summary: {
     heading: (season, years, place) => `${season} ${years}${place ? ` à ${place}` : ""}`,
-    levelNames: climates((d) => `années ${d}`, "monde d'après"),
+    levelNames: climates((d) => `années ${d}`, "fin du XXIIe siècle"),
     hint: "Comment ces chiffres sont calculés",
     method: (reference) =>
       `Chaque chiffre est comparé à sa normale : sa moyenne sur les mêmes dates des années ` +
@@ -427,7 +428,7 @@ export const texts = {
       " Le classement compare la moyenne des températures maximales à celle des mêmes dates " +
       "de chaque année observée.",
     // The kind the season was drawn from on the home form (results.js, `showKind`).
-    epochOf: { old: "de l'ancien climat", ...climates((d) => `des années ${d}`, "du monde d'après") },
+    epochOf: { old: "de l'ancien climat", ...climates((d) => `des années ${d}`, "de la fin du XXIIe siècle") },
     // A season of a climate of the future, in one short sentence (21/12/2026):
     // what was drawn, in which decade, and the world of the year drawn
     // (its warming level). "Plausible, not a forecast" is the warning bar's to say.
@@ -504,7 +505,7 @@ export const texts = {
     // "Tirets : été 1987", "Tirets : un été des années 2070 (simulation : 2083, SSP3-7.0)".
     otherPastLabel: (season, year) => `Tirets : ${season.toLowerCase()} ${year}`,
     otherLevelLabel: (singular, id, model = "") =>
-      `Tirets : un ${singular} ${decadeOf(id) ? `des années ${decadeOf(id)}` : "du monde d'après"} ` +
+      `Tirets : un ${singular} ${decadeOf(id) ? `des années ${decadeOf(id)}` : "de la fin du XXIIe siècle"} ` +
       `(${String(model).charAt(0).toLowerCase()}${String(model).slice(1)})`,
     method: (years, window) =>
       `Normales ${years} : pour chaque date, moyenne des 30 années sur ${window} jours ` +
@@ -523,7 +524,7 @@ export const texts = {
     legendReference: (years) => `${years}, en gris`,
     legendDry: "Mois sec",
     // The window of a season of a warming level, in place of its years (results.js, showClimate).
-    levelWindow: climates((d) => `les années ${d}`, "le monde d'après"),
+    levelWindow: climates((d) => `les années ${d}`, "la fin du XXIIe siècle"),
     criterion:
       "Échelle de Bagnouls et Gaussen : 20 mm de pluie au niveau de 10 °C. " +
       "Un mois est sec quand ses précipitations (mm) sont au plus le double de sa " +
@@ -739,14 +740,14 @@ export const texts = {
     // kind, ranked at a place: "Été chaud à Lyon, tiré au hasard dans les
     // années 2070", "Record de chaleur des années 2070 à Lyon".
     drawn: (season, id, level, kind = null, place = null) => {
-      const climate = decadeOf(id) ? `les années ${decadeOf(id)}` : "le monde d'après";
+      const climate = decadeOf(id) ? `les années ${decadeOf(id)}` : "la fin du XXIIe siècle";
       const world = decadeOf(id) && LEVEL_WORLD[level] ? `, ici dans ${LEVEL_WORLD[level]}` : "";
       if (!kind) return `${season} tiré au hasard dans ${climate}${world}.`;
       const where = place ? ` à ${place}` : "";
       if (["cool", "normal", "warm"].includes(kind.id)) {
         return `${season} ${kind.label.toLowerCase()}${where}, tiré au hasard dans ${climate}${world}.`;
       }
-      return `${kind.label} ${decadeOf(id) ? `des années ${decadeOf(id)}` : "du monde d'après"}${where}${world}.`;
+      return `${kind.label} ${decadeOf(id) ? `des années ${decadeOf(id)}` : "de la fin du XXIIe siècle"}${where}${world}.`;
     },
     kind: "Type de saison",
     kindAny: "Au hasard",

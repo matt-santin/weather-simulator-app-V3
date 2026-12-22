@@ -1216,7 +1216,7 @@ select:focus {
    for its label "Un printemps plutôt…". On a phone the sentence goes under the
    climate, and the season and the kind share the line under it. */
 /* The slider takes about two thirds of the width (21/12/2026): eight notches,
-   2030 to 2090 and "Après", whose labels met in half of it; the climate chosen
+   2030 to 2090 and "2200", whose labels met in half of it; the climate chosen
    beside it, at the right. The season keeps its width on the row below. */
 .dates.kinds {
   display: grid;

@@ -64,7 +64,7 @@ describe("epochLabel", () => {
   });
   it("names a level by its global warming only, never by a year", () => {
     assert.equal(epochLabel({ id: "d2070", world: 2.57, tracc: null }), "Années 2070");
-    assert.equal(epochLabel({ id: "p4", world: 4.12, tracc: null }), "Le monde d'après");
+    assert.equal(epochLabel({ id: "p4", world: 4.12, tracc: null }), "Fin du XXIIe siècle");
   });
 });
 
@@ -176,7 +176,7 @@ describe("the climate beside the slider", () => {
   const form = texts.form;
   it("names the notches by their decade", () => {
     assert.equal(form.notch(DECADE), "2070");
-    assert.equal(form.notch(AFTER), "Après");
+    assert.equal(form.notch(AFTER), "2200");
   });
   it("writes the warming large, its range in a sentence, the method behind the ?", () => {
     assert.equal(form.levelYear(DECADE), "+2,6 °C");
@@ -203,7 +203,7 @@ describe("the sentence of a season of a climate of the future", () => {
       "Record de chaleur des années 2090, ici dans un monde à +3,5 °C.");
   });
   it("says nothing more for the world after, or without the level", () => {
-    assert.equal(w.levelOnly("p4", w.levelWhen("p4", "p4")), "Le monde d'après.");
+    assert.equal(w.levelOnly("p4", w.levelWhen("p4", "p4")), "La fin du XXIIe siècle.");
     assert.equal(w.levelWhen("d2050", undefined), "");
   });
 });

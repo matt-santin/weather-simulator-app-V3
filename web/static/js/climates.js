@@ -254,7 +254,7 @@ function nameOf(label) {
   return period?.climate ? texts.form.epochs[label] ?? label : label;
 }
 
-/** A climate at an end of the slider: "1970", "Après". */
+/** A climate at an end of the slider: "1970", "2200". */
 function shortOf(label) {
   const period = periodOf(label);
   return period?.climate ? texts.form.notch(period.climate) : label.slice(0, 4);

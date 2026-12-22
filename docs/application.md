@@ -559,7 +559,7 @@ Depuis le 21/12/2026, le visiteur choisit une décennie (section 29). Les niveau
 
 ## 29. Décennies (21-22/12/2026)
 
-Le visiteur ne choisit plus un niveau de réchauffement (section 28) mais une décennie, des années 2030 aux années 2090, puis « le monde d'après ». Les niveaux restent la structure interne : chaque année servie garde son niveau (`src/app/niveaux.csv`), une décennie est un mélange pondéré d'années de plusieurs niveaux. Données servies inchangées. Commits `abba07c` et suivants sur la branche `niveaux`.
+Le visiteur ne choisit plus un niveau de réchauffement (section 28) mais une décennie, des années 2030 aux années 2090, puis « fin du XXIIe siècle » (« le monde d'après » jusqu'au 22/12/2026, cran « 2200 »). Les niveaux restent la structure interne : chaque année servie garde son niveau (`src/app/niveaux.csv`), une décennie est un mélange pondéré d'années de plusieurs niveaux. Données servies inchangées. Commits `abba07c` et suivants sur la branche `niveaux`.
 
 ### Trajectoire de référence
 
@@ -575,7 +575,7 @@ Le visiteur ne choisit plus un niveau de réchauffement (section 28) mais une d�
 - Équivalent mondial d'une année : son niveau européen lissé sur 21 ans (`data/niveaux/groupes.csv`, `niveau_annee`), converti par la correspondance Europe / monde des cibles des niveaux (Atlas du GIEC, médiane CMIP6), linéaire et prolongée au-delà des bouts.
 - Poids : pour chaque membre de FaIR entre les centiles 5 et 95 au milieu de la décennie (2035 … 2095), les années servies dont l'équivalent mondial est à ±0,15 K de son réchauffement (la plus proche à défaut) se partagent un poids égal. 2100 est rattachée aux années 2090.
 - `monde`, `bas`, `haut` : médiane et 17-83 % de FaIR au milieu de la décennie.
-- Monde d'après (`p4`) : les 12 années du niveau +4 °C (toutes SSP5-8.5), poids égaux ; `monde` de FaIR en 2300.
+- Fin du XXIIe siècle (`p4`) : les 12 années du niveau +4 °C (toutes SSP5-8.5), poids égaux ; `monde` de FaIR en 2300.
 
 | Décennie | Monde, médiane (17-83 %) | Années (SSP3-7.0 / SSP5-8.5) | Nombre effectif | Origine des tirages (%) |
 |---|---|---|---|---|
@@ -595,26 +595,26 @@ Nombre effectif : 1 / somme des poids au carré. Une même année peut apparteni
 - `src/app/levels.py` : lit `decennies.csv` ; `Level(id, world, low, high, years, weights, levels)`, poids renormalisés sur les scénarios servis, décennies triées puis `p4`.
 - `src/app/api/kinds.py` : époques servies = l'ancien climat (`old`, pour les suggestions d'hiver) puis les décennies ; `DEFAULT = "d2050"`. Classement pondéré (`split`) : une année est « fraîche » ou « chaude » tant que le poids cumulé avant elle plus la moitié du sien reste sous 20 % du total, une année au moins ; à poids égaux, `round(0,2 × n)` comme avant. Écart à 1976-2005 (`shift`) : moyenne pondérée. Records et jours extrêmes : sur toutes les années de la décennie, même de poids faible (décision du 21/12/2026).
 - `/api/config` et `/api/kinds` (`KindsEpoch`, `src/app/api/contract.py`) : `world`, `low`, `high`, `weights`, `levels` (niveau de chaque année).
-- `src/app/api/share.py` : titres « Été, années 2060, à Lyon », « …, monde d'après, … ».
+- `src/app/api/share.py` : titres « Été, années 2060, à Lyon », « …, fin du XXIIe siècle, … ».
 
 ### Navigateur
 
 - Tirage pondéré : `pick(years, weights)` dans `web/static/js/kinds.js`, utilisé par `draw`, `drawAnother` et les tirages sans type.
 - Choix d'une saison commun : `web/static/js/periodform.js` (22/12/2026) : `wireKind` (saison, type, cases record / jour extrême), `wireClimate` (curseur des climats, réchauffement à droite), `drawSeason` (classement `/api/kinds` au lieu, puis tirage), `periodFrame` (forme compacte), `simulationYears` et `simulationPicker`.
-- Accueil, « Météo future » : curseur 2030 … 2090, « Après », sur deux tiers de la largeur, piste colorée par le réchauffement médian (`warmingTrack`) ; à droite, le réchauffement en gros (« +2,6 °C ») et « Réchauffement mondial avec les politiques climatiques actuelles, entre +2,1 °C et +3,1 °C. » ; derrière le « ? », la méthode et l'origine de l'écart (réaction du climat). Monde d'après : « Si les politiques actuelles se prolongent, le réchauffement se stabilise vers +4 °C au cours du siècle prochain. Ce serait le climat durable du monde. »
+- Accueil, « Météo future » : curseur 2030 … 2090, « 2200 », sur deux tiers de la largeur, piste colorée par le réchauffement médian (`warmingTrack`) ; à droite, le réchauffement en gros (« +2,6 °C ») et « Réchauffement mondial avec les politiques climatiques actuelles, entre +2,1 °C et +3,1 °C. » ; derrière le « ? », la méthode et l'origine de l'écart (réaction du climat). Fin du XXIIe siècle : « Si les politiques actuelles se prolongent, le réchauffement se stabilise vers +4 °C à la fin du XXIIe siècle. Ce serait le climat durable du monde. »
 - Résultats :
   - phrase sous le titre : « Un été chaud tiré au hasard dans les années 2070, ici dans un monde à +2,5 °C. » (niveau de l'année tirée) ;
-  - titre sans menus ; dessous, cadre replié « Changer de saison » sur une ligne : climat (passé, décennies avec leur réchauffement médian, monde d'après), saison, année (passé) ou type (futur, records et jours extrêmes compris), « Afficher la météo » ; même tirage que l'accueil (`offerChange`) ; boutons « Le même été dans un autre climat » retirés ; bouton « Tirer un autre été » gardé ;
+  - titre sans menus ; dessous, cadre replié « Changer de saison » sur une ligne : climat (passé, décennies avec leur réchauffement médian, fin du XXIIe siècle), saison, année (passé) ou type (futur, records et jours extrêmes compris), « Afficher la météo » ; même tirage que l'accueil (`offerChange`) ; boutons « Le même été dans un autre climat » retirés ; bouton « Tirer un autre été » gardé ;
   - « Simulation : 2066, SSP3-7.0 » en petit sous la phrase : liste de toutes les années de la simulation, groupées par scénario ; l'année choisie s'ouvre dans la décennie où elle pèse le plus, sans type ;
-  - graphe « Une autre période » refait : réchauffement mondial 1960-2100 (médiane, 17-83 %, 5-95 %, en bleu), points observés (ERA5, C3S), une colonne par décennie (médiane et 17-83 %), « Après » à droite ; un clic sur une année passée ou une décennie ouvre la même saison (`web/static/js/trajectory.js`) ;
+  - graphe « Une autre période » refait : réchauffement mondial 1960-2100 (médiane, 17-83 %, 5-95 %, en bleu), points observés (ERA5, C3S), une colonne par décennie (médiane et 17-83 %), « 2200 » à droite ; un clic sur une année passée ou une décennie ouvre la même saison (`web/static/js/trajectory.js`) ;
   - graphe des journées : « Comparer à » ajoute les Tx et Tn d'une autre saison en tirets (année passée, ou saison tirée dans une décennie), posées par jour et mois, légende à côté de la liste (`offerOther`, `chart.js` option `other`).
-- Cartes : curseur Passé, 2030 … 2090, Après, étiquettes inclinées ; pour le futur, pas de liste d'années : saison tirée selon les poids parmi toutes les années de la décennie, phrase du tirage, lien « Une autre saison », mention « Simulation : … » cliquable ; « Type de saison » (au hasard, frais, normal, chaud, records, jours extrêmes) classé au lieu de la carte, sinon au dernier point cliqué, grisé sans lieu ; `type` transmis entre cartes et résultats (`mapHref`, `resultsHref`). Sélection de 15 années représentatives par décennie essayée puis retirée le 22/12/2026.
-- Climats (Köppen) : curseur Passé (périodes observées), 2030 … 2090, Après ; chaque décennie montre la carte précalculée (`koppen.json`, pas de 0,2 °C) la plus proche de son réchauffement médian ; images par niveau retirées.
+- Cartes : curseur Passé, 2030 … 2090, 2200, étiquettes inclinées ; pour le futur, pas de liste d'années : saison tirée selon les poids parmi toutes les années de la décennie, phrase du tirage, lien « Une autre saison », mention « Simulation : … » cliquable ; « Type de saison » (au hasard, frais, normal, chaud, records, jours extrêmes) classé au lieu de la carte, sinon au dernier point cliqué, grisé sans lieu ; `type` transmis entre cartes et résultats (`mapHref`, `resultsHref`). Sélection de 15 années représentatives par décennie essayée puis retirée le 22/12/2026.
+- Climats (Köppen) : curseur Passé (périodes observées), 2030 … 2090, 2200 ; chaque décennie montre la carte précalculée (`koppen.json`, pas de 0,2 °C) la plus proche de son réchauffement médian ; images par niveau retirées.
 - « À voir aussi » : record de chaleur des années 2090 (`FUTURE_RECORD`, `web/static/js/suggest.js`).
 
 ### Documentation publique (22/12/2026)
 
-`web/pages/documentation.html` réécrite : « Le futur, décennie par décennie » (trajectoire, années, tirage, monde d'après, année de la simulation), sources et correction réunies, méthodes sorties des limites, « Situer une saison », « Les cartes » avec la validation Köppen, limites revues, sources complétées (CMIP7, FaIR, température mondiale C3S avec la mention « Generated using Copernicus Climate Change Service information »). Figures `doc_rechauffement.webp` et `doc_decennies.webp` écrites par `figures/niveaux/doc_decennies.py` ; `doc_paquets.webp` et `doc_trajectoires.webp` retirées (leurs scripts les écrivent encore).
+`web/pages/documentation.html` réécrite : « Le futur, décennie par décennie » (trajectoire, années, tirage, fin du XXIIe siècle, année de la simulation), sources et correction réunies, méthodes sorties des limites, « Situer une saison », « Les cartes » avec la validation Köppen, limites revues, sources complétées (CMIP7, FaIR, température mondiale C3S avec la mention « Generated using Copernicus Climate Change Service information »). Figures `doc_rechauffement.webp` et `doc_decennies.webp` écrites par `figures/niveaux/doc_decennies.py` ; `doc_paquets.webp` et `doc_trajectoires.webp` retirées (leurs scripts les écrivent encore).
 
 ### Restes
 
