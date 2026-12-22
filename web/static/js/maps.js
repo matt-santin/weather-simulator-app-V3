@@ -372,9 +372,10 @@ function periodOf(range) {
 }
 
 /**
- * The years this season can be shown in: the observed ones, or those of the
- * climate (21/12/2026: a decade holds years of several warming levels), grouped
- * by level, each named by the year of the model and its scenario. The year kept
+ * The years this season can be shown in: the observed ones, or the
+ * representative ones of the climate (21/12/2026: a decade holds years of
+ * several warming levels; 22/12/2026: fifteen of them), grouped by level, each
+ * named by the year of the model and its scenario. The year kept
  * if it still can, else the last observed one, or the year of the climate that
  * weighs most.
  */
@@ -382,7 +383,11 @@ function fillYears(season, wanted) {
   const level = shownLevel();
   const options = [];
   if (level) {
-    for (const year of level.years) {
+    // The representative years of the climate (22/12/2026, decennies.py), and the
+    // one asked for when it is not one of them (a link from a result).
+    const offered = level.shown?.length ? level.shown : level.years;
+    const years = level.years.includes(wanted) && !offered.includes(wanted) ? [...offered, wanted] : offered;
+    for (const year of years) {
       const range = rangeOf(season, year, LATITUDE);
       const period = range && periodOf(range);
       if (period) options.push({ year, model: year - (period.shift ?? 0), scenario: period.scenario });

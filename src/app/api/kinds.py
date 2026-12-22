@@ -53,6 +53,7 @@ class Epoch:
     low: float | None = None  # 17th and 83rd percentiles of the global warming
     high: float | None = None
     levels: dict[int, str] | None = None  # year to the warming level it belongs to
+    shown: tuple[int, ...] = ()  # the years the list of the map page offers
 
     @property
     def first(self) -> int:
@@ -65,7 +66,7 @@ class Epoch:
 
 EPOCHS = (
     Epoch("old", tuple(range(1970, 2011))),
-    *(Epoch(lv.id, lv.years, lv.world, lv.tracc, lv.weights, lv.low, lv.high, lv.levels) for lv in LEVELS),
+    *(Epoch(lv.id, lv.years, lv.world, lv.tracc, lv.weights, lv.low, lv.high, lv.levels, lv.shown) for lv in LEVELS),
 )
 DEFAULT = "d2050"
 
