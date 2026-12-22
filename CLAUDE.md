@@ -62,9 +62,9 @@ régional  `ICON-CLM-202407-1-1` (CLMcom-DWD)
 domaine   `EUR-12`, 0,11°, soit 12 km (même type de grille que EUR-11, pôle tourné)
 scénario  `ssp370`, `historical` avant 2015
 
-Justification (modèles plus récents, aérosols variables, biais brut quasi nul sur la France, modèles globaux retenus par EURO-CORDEX et bien évalués, pas de palier des Tx d'été dans les années 2030-2040 contrairement à CNRM-ESM2-1) : `docs/choix_modele_cmip6.md`. CORDEX-CMIP6 n'est pas sur le CDS : les données viennent d'ESGF. Noms de fichiers, version, licence et attribution : `data/cordex/eur12_mpi-esm1-2-hr_icon-clm/PROVENANCE.md`. Ce modèle reste lui aussi en retard sur le réchauffement récent, comme toutes les simulations CMIP6 testées : un ajustement sur la TRACC est à décider.
+Justification (modèles plus récents, aérosols variables, biais brut quasi nul sur la France, modèles globaux retenus par EURO-CORDEX et bien évalués, pas de palier des Tx d'été dans les années 2030-2040 contrairement à CNRM-ESM2-1) : `docs/choix_modele_cmip6.md`. CORDEX-CMIP6 n'est pas sur le CDS : les données viennent d'ESGF. Noms de fichiers, version, licence et attribution : `data/cordex/eur12_mpi-esm1-2-hr_icon-clm/PROVENANCE.md`. Ce modèle reste lui aussi en retard sur le réchauffement récent, comme toutes les simulations CMIP6 testées. L'ajustement sur la TRACC a été écarté le 13/11/2026 (`docs/choix_modele_cmip6.md` section 5) ; le choix du futur par décennie (ci-dessous) contourne ce retard.
 
-MPI-ESM1-2-HR / ICON-CLM est corrigé et validé (10/10/2026, `docs/correction.md` section 10). Le site sert MPI / ICON depuis le 10/10/2026. Ses températures sont corrigées contre E-OBS depuis le 13/10/2026 (`docs/correction.md` section 11) ; données E-OBS réservées à un usage non commercial.
+MPI-ESM1-2-HR / ICON-CLM est corrigé et validé (10/10/2026, `docs/correction.md` section 10). Le site sert MPI / ICON depuis le 10/10/2026. Ses températures sont corrigées contre E-OBS depuis le 13/10/2026 (`docs/correction.md` section 11) ; données E-OBS réservées à un usage non commercial. La même simulation sous SSP5-8.5 (`ssp585`, 2015-2100) est téléchargée et corrigée depuis le 10/12/2026 (`docs/correction.md` section 13) : elle fournit les années les plus chaudes.
 
 Les variables téléchargées sont les suivantes : 
 | Nom | Unité | Grandeur |
@@ -85,6 +85,10 @@ Les variables téléchargées sont les suivantes :
 | `zg500` | m | hauteur géopotentielle à 500 hPa |
 | `psl` | Pa | pression au niveau de la mer (MPI / ICON seulement, isobares des cartes ; `msl` côté ERA5) |
 
+### Le futur par décennie : trajectoire CMIP7 Medium (décembre 2026)
+
+Depuis le 21/12/2026 (branche `niveaux`), le futur ne se choisit plus par date mais par décennie : années 2030 à 2090, puis « fin du XXIIe siècle » (+4 °C). La date d'un réchauffement ne vient plus du modèle mais du scénario Medium de ScenarioMIP-CMIP7 (politiques climatiques en vigueur en 2025 ; van Vuuren et al. 2026, GMD), réchauffement mondial calculé par FaIR 2.2 (841 membres, code de l'article ; `data/cmip7/PROVENANCE.md`). Chaque année de la simulation (SSP3-7.0 et SSP5-8.5) est rangée par son réchauffement européen ramené au mondial (Atlas du GIEC) ; une saison d'une décennie est tirée parmi ces années, avec un poids qui combine l'incertitude de la réponse du climat (FaIR, centiles 5 à 95) et la variabilité d'une année à l'autre. Détails : `docs/application.md` sections 28 et 29.
+
 ### Météo passée : ERA5
 
 Pour les données météo du passé, on utilise la réanalyse ERA5, éprouvée dans la V1, à 0,25° (environ 28 km). Les statistiques journalières sont téléchargées depuis le CDS et stockées en dur. 
@@ -99,17 +103,12 @@ Les détails sont enregistrés dans `docs/correction.md`. Les températures (`ta
 
 ## Interface de l'application
 
-/!\ À faire
+Le site de la V1 est branché sur les données V2 (E-OBS, ERA5-Land et ERA5 1970-2025, CORDEX corrigé 2027-2100, 2026 indisponible) : voir `docs/application.md`. Schéma de la chaîne, des données brutes aux pages, et commandes dans l'ordre : `docs/tuyauterie_site.pdf` (état au 15/10/2026, avant SSP5-8.5 et les décennies).
 
-Le site de la V1 est branché sur les données V2 (ERA5-Land et ERA5 1970-2025, CORDEX corrigé 2027-2100, 2026 indisponible) : voir `docs/application.md`. Schéma de la chaîne, des données brutes aux pages, et commandes dans l'ordre : `docs/tuyauterie_site.pdf` (état au 15/10/2026).
-
-### Comparaison aux normales
-
-### Diagramme climatique
-
-### Matrice des années
-
-### Carte animée
+- Accueil : un lieu, puis « Météo historique » (une saison, une année de 1970 à 2025) ou « Météo future » (curseur des décennies avec le réchauffement mondial médian et sa fourchette, une saison, un type : frais, normal, chaud, records, journées extrêmes).
+- Résultats : la saison jour par jour, synthèse et rang, comparaison aux normales (section 5), diagramme climatique (section 6), matrice des années (section 7), graphe « Une autre période » sur la trajectoire mondiale, comparaison à une autre année, cadre « Changer de saison », « À voir aussi ».
+- Cartes météo animées (section 8) et carte des climats de Köppen-Geiger (sections 23 et 24), par décennie.
+- Documentation publique (`/documentation`) : décennies, origine des journées, modèle global et modèle régional, correction, cartes, limites, sources.
 
 # Téléchargement des données
 
@@ -130,6 +129,9 @@ Les données arrivent sur le Mac, puis sont transférées et vérifiées sur le 
 | `data/cordex/eur11/PROVENANCE.md` | origine des fichiers CORDEX (version ESGF, outils du CDS) |
 | `data/cordex/eur12_mpi-esm1-2-hr_icon-clm/PROVENANCE.md` | origine des fichiers CORDEX-CMIP6 (ESGF, version, licence, attribution) |
 | `data/*/collecte.log` | journaux des téléchargements |
+| `data/cmip7/PROVENANCE.md` | trajectoire CMIP7 Medium : données ScenarioMIP, code de l'article, sortie FaIR |
+| `data/c3s/PROVENANCE.md` | température mondiale observée (ERA5 annuel, Copernicus), pour le graphe des résultats et la documentation |
+| `data/cordex/schema/PROVENANCE.md` | quelques fichiers mensuels (juillet 2050) pour le schéma modèle global / modèle régional de la documentation |
 | `requirements.txt` | dépendances Python |
 
 Les clés d'accès sont dans `~/.cdsapirc` (CDS) et `~/.edhrc` (Earth Data Hub). Earth Data Hub est limité à 500 000 requêtes par mois ; ERA5 consomme environ 4 000 requêtes par an, ERA5-Land environ 1 000 (températures et point de rosée).
@@ -156,7 +158,8 @@ Au 02/10/2026, tout est sur le LaCie, vérifié (MD5) et listé dans `data/archi
 - CORDEX-CMIP6 MPI-ESM1-2-HR / ICON-CLM (au 09/10/2026) : 1966-2100, 14 variables plus `psl`, `sftlf` et `orog`, 422 fichiers, environ 339 Go, sur le LaCie seulement ; corrigé (remappé brut et corrigé à 0,25° et 0,1° sur le LaCie) ;
 - ERA5-Land : 1970-2025, 5 champs journaliers, 280 fichiers, 41,2 Go ;
 - E-OBS v33.0e : 0,25° (dont `pp`, pression au niveau de la mer) et 0,1°, sur le LaCie seulement ;
-- stockage de service : 71 Go, aussi sur le Mac, lu par le site local.
+- CORDEX-CMIP6 MPI-ESM1-2-HR / ICON-CLM sous SSP5-8.5 (au 10/12/2026) : 2015-2100, 15 variables, 270 fichiers, 215,9 Go, corrigé, sur le LaCie seulement ;
+- stockage de service : 71 Go, aussi sur le Mac, lu par le site local ; pour la branche `niveaux`, en plus `data/niveaux/point585.zarr` (33 Go) et `data/niveaux/map585.zarr` (7,5 Go), sur le Mac.
 
 Reste seulement sur le Mac : `data/era5/_test` (janvier 1970, tests). `data/cordex/mensuel` (9,7 Go : `tas` et `tasmax` mensuels des simulations CORDEX-CMIP6 comparées pour le choix du modèle, `figures/choix_modele/cmip6_tri.py`) est sur le LaCie seulement depuis le 15/10/2026.
 
@@ -191,6 +194,8 @@ Non retenu :
 - instances General Purpose (au moins deux fois plus chères) ; DEV1 retenue malgré l'absence de SLA ; PLAY2 non comparées ;
 - Amsterdam (`nl-ams-1`) : solution de repli quand la console refusait l'IPv4 à Paris ; la création par la ligne de commande (`scw`) a réussi en `fr-par-1` ;
 - instance en IPv6 seule : site inaccessible depuis une partie des réseaux.
+
+Le site en ligne sert `main`. La branche `niveaux` (décennies) n'est ni poussée ni déployée : elle demande 40 Go de stockages SSP5-8.5 en plus, que le volume ne peut pas recevoir (`docs/deploiement.md`). Choix d'infrastructure à faire.
 
 Reste ouvert : facturation du trafic sortant (question au support sans réponse, à vérifier sur la première facture) ; statistiques de visites (GoAccess sur le journal de nginx recommandé, pas Google Analytics).
 
