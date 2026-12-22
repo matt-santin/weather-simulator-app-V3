@@ -9,6 +9,9 @@
    Prolongée jusqu'en 2150 (22/12/2026) : le réchauffement continue après 2100.
 3. web/static/img/doc_scenarios.webp : médiane FaIR des sept scénarios de ScenarioMIP-CMIP7, 1960-2150
    (data/cmip7/fair_run.nc), le scénario Medium en avant.
+4. web/static/img/doc_simulation.webp : la trajectoire propre à la simulation (équivalent mondial du réchauffement
+   européen lissé de chaque année, data/niveaux/annees_niveau.csv, figures/niveaux/decennies.py, mondial), sous
+   SSP3-7.0 et SSP5-8.5, face au scénario Medium (FaIR) et au réchauffement observé.
 2. web/static/img/doc_decennies.webp : de quoi est faite chaque décennie, la part des tirages qui tombent dans
    chaque niveau de réchauffement de la simulation (somme des poids de decennies.csv par niveau).
 
@@ -29,6 +32,8 @@ DEC = ROOT / "src" / "app" / "decennies.csv"
 OBS = ROOT / "data" / "c3s" / "GCH2025_Fig3a_timeseries_annual_global_temperature_anomalies_preindustrial_data.csv"
 IMG = ROOT / "web" / "static" / "img"
 FAIR = ROOT / "data" / "cmip7" / "fair_run.nc"
+ANNEES = ROOT / "data" / "niveaux" / "annees_niveau.csv"
+ORANGE, ROUGE = "#d08a3c", "#a8321d"
 FIN = 2150
 # Les sept scénarios de ScenarioMIP-CMIP7 (codes du fichier FaIR, noms de van Vuuren et al. 2026).
 SCENARIOS = {"VL": "Très faibles", "LN": "Faibles, avec dépassement", "L": "Faibles", "ML": "Moyennes-faibles",
@@ -83,6 +88,36 @@ def rechauffement(cent, dec, obs):
     ax.legend(loc="upper left", frameon=False, fontsize=9)
     fig.tight_layout()
     webp(fig, "doc_rechauffement.webp")
+
+
+def simulation(cent, obs):
+    import decennies as D
+    a = pd.read_csv(ANNEES)
+    a["monde"] = D.mondial(a.niveau)
+    fig, ax = plt.subplots(figsize=(10.5, 4.8))
+    c = cent.loc[1976:2100]
+    ax.fill_between(c.index, c.p5, c.p95, color=BLEU, alpha=0.13, lw=0)
+    ax.fill_between(c.index, c.p17, c.p83, color=BLEU, alpha=0.28, lw=0)
+    ax.plot(c.index, c.p50, color=BLEU, lw=2, label="Trajectoire retenue (Medium : politiques de 2025)")
+    o = obs.loc[1976:]
+    ax.scatter(o.index, o.values, s=9, color=ENCRE, zorder=3, label="Observé (ERA5, Copernicus)")
+    h = a[a.scenario == "historical"].set_index("annee").monde
+    ax.plot(h.index, h.values, color="#6b6b6b", lw=1.8, label="Simulation, période historique")
+    for sc, coul, nom in (("ssp370", ORANGE, "Simulation, émissions élevées"),
+                          ("ssp585", ROUGE, "Simulation, émissions très élevées")):
+        v = a[a.scenario == sc].set_index("annee").monde
+        ax.plot(v.index, v.values, color=coul, lw=1.8, label=nom)
+        v = pd.concat([h, v])
+        print("Simulation", sc, {y: round(float(v.loc[y]), 2) for y in (2025, 2050, 2075, 2100)})
+    ax.set_xlim(1975, 2102)
+    ax.set_ylim(0, 4.6)
+    ax.set_ylabel("Réchauffement mondial depuis 1850-1900 (°C)")
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+    ax.grid(axis="y", color="#e5e5e5", lw=0.6)
+    ax.legend(loc="upper left", frameon=False, fontsize=9)
+    fig.tight_layout()
+    webp(fig, "doc_simulation.webp")
 
 
 def scenarios():
@@ -160,6 +195,7 @@ def main():
     dec = pd.read_csv(DEC)
     obs = pd.read_csv(OBS, comment="#").set_index("year").ano_pi
     rechauffement(cent, dec, obs)
+    simulation(cent, obs)
     scenarios()
     contenu(dec)
     print(dec.groupby("id")[["monde", "bas", "haut"]].first())

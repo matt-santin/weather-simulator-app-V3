@@ -60,20 +60,26 @@
     </nav>
 
     <header class="banner">
-      <h1>Comment connaître la météo de 2070&nbsp;?</h1>
+      <h1>Comment connaître la météo jour par jour dans le futur&nbsp;?</h1>
     </header>
 
     <main class="doc-body">
-      <!-- The contents (20/12/2026, rewritten 22/12/2026 for the decades):
+      <!-- The contents (20/12/2026, rewritten 22/12/2026 for the decades, reordered 22/12/2026):
            plain links to the headings, no script. -->
       <nav class="doc-toc" aria-labelledby="doc-toc-title">
         <h2 id="doc-toc-title" class="doc-toc-title">Sommaire</h2>
         <ol>
-          <li><a href="#decennies">Le futur, décennie par décennie</a></li>
           <li>
-            <a href="#journees">D'où viennent les journées&nbsp;?</a>
-            <ol><li><a href="#modeles">Un modèle global, un modèle régional</a></li></ol>
+            <a href="#modeles">Des modèles de climat, jour par jour</a>
+            <ol>
+              <li><a href="#couple">Un modèle global, un modèle régional</a></li>
+              <li><a href="#choix">Pourquoi cette simulation&nbsp;?</a></li>
+            </ol>
           </li>
+          <li><a href="#trajectoire-simulation">Une trajectoire propre à chaque simulation</a></li>
+          <li><a href="#decennies">Quelle trajectoire climatique&nbsp;?</a></li>
+          <li><a href="#journees">D'où viennent les journées&nbsp;?</a></li>
+          <li><a href="#correction">La correction du modèle</a></li>
           <li><a href="#journee">Ce qu'affiche une journée</a></li>
           <li><a href="#saison">Situer une saison</a></li>
           <li>
@@ -116,10 +122,194 @@
       </section>
 
       <section>
-        <h2 id="decennies">Le futur, décennie par décennie</h2>
+        <h2 id="modeles">Des modèles de climat, jour par jour</h2>
 
         <p>
-          <strong>Quel réchauffement&nbsp;?</strong> Pour montrer la météo
+          Pour afficher la météo d'une journée de 2070, il faut un modèle qui
+          la calcule. Les simulations du programme international CORDEX le
+          font, jour par jour jusqu'en 2100&nbsp;: températures minimale,
+          maximale et moyenne, précipitations, nébulosité, vent, humidité,
+          rayonnement, pression. Ce sont les grandeurs d'une application
+          météo. Chaque simulation est faite par un couple de modèles.
+        </p>
+
+        <h3 id="couple">Un modèle global, un modèle régional</h3>
+
+        <p>
+          <strong>Le modèle global</strong> ({{driving}}) simule toute la
+          Terre&nbsp;: l'atmosphère, l'océan, la glace de mer et les sols, et
+          leurs échanges. C'est lui qui répond à l'évolution des gaz à effet
+          de serre et des aérosols, et qui fixe le réchauffement, les grands
+          courants et la circulation des dépressions et des anticyclones. Son
+          atmosphère est découpée en mailles d'environ 100&nbsp;km de côté
+          (384 sur 192 dans le monde). À cette échelle, les Alpes ne sont
+          qu'un plateau arrondi, la Corse n'existe pas et la Sardaigne tient
+          en deux mailles, et une ville est noyée dans une maille qui couvre une partie de
+          sa région.
+        </p>
+
+        <p>
+          <strong>Pourquoi ne pas tout calculer à 12&nbsp;km&nbsp;?</strong>
+          Diviser la taille des mailles par huit multiplie leur nombre par
+          soixante-quatre, et oblige à avancer le calcul par pas de temps plus
+          courts. Simuler toute la planète, océan compris, sur deux siècles à
+          cette finesse reste hors de portée pour ce type de projections.
+        </p>
+
+        <p>
+          <strong>Le modèle régional</strong> ({{regional}}) ne simule que
+          l'Europe, avec ses abords (Afrique du Nord, Proche-Orient, une
+          partie de l'Atlantique), en mailles de 12&nbsp;km. À ses bords, il
+          reçoit, tout au long de la simulation, l'état de l'atmosphère calculé par le modèle
+          global&nbsp;: vent, température, humidité, pression. Il reçoit aussi
+          la température de la mer. À l'intérieur, il recalcule lui-même la
+          météo, avec un relief, des côtes et des sols bien plus détaillés. C'est la descente d'échelle dynamique, que coordonne le
+          programme CORDEX.
+        </p>
+
+        <figure class="doc-figure">
+          <a href="/static/img/doc_modeles.webp">
+            <img
+              src="/static/img/doc_modeles.webp"
+              width="1575"
+              height="1440"
+              loading="lazy"
+              alt="Quatre cartes de la température moyenne de juillet 2050, simulée, avant correction. En haut à gauche, la Terre vue de l'espace par le modèle global {{driving}}, en mailles d'environ 100&nbsp;km, avec le cadre du domaine européen. En haut à droite, l'Europe vue par le modèle régional {{regional}}, en mailles de 12&nbsp;km, avec un cadre sur les Alpes. En bas, les Alpes, à gauche par le modèle global (quelques grands carrés, entre 14 et 29&nbsp;°C), à droite par le modèle régional (l'arc alpin se dessine, jusqu'à 8&nbsp;°C sur les sommets)."
+            />
+          </a>
+          <figcaption>
+            Température moyenne de juillet 2050, telle que la simulent les deux
+            modèles, avant correction. 1&nbsp;: le modèle global et, encadré,
+            le domaine du modèle régional. 2&nbsp;: le modèle régional, et,
+            encadrées, les Alpes. 3 et 4&nbsp;: les Alpes vues par chacun, avec
+            son propre trait de côte. Cliquer pour agrandir.
+          </figcaption>
+        </figure>
+
+        <p>
+          <strong>Ce que la finesse apporte.</strong> Sur les Alpes, le modèle
+          global donne en juillet 2050 des moyennes de 14 à 29&nbsp;°C&nbsp;;
+          le modèle régional descend à 8&nbsp;°C sur les sommets, dessine les
+          vallées, la plaine du Pô, les côtes de la Ligurie et de
+          l'Adriatique. Les pluies, qui dépendent beaucoup du relief, sont
+          elles aussi mieux placées.
+        </p>
+
+        <p>
+          <strong>Ce qu'elle n'apporte pas.</strong> Le modèle régional hérite
+          du climat d'ensemble du modèle global&nbsp;: son réchauffement, ses
+          saisons plus ou moins sèches, la trajectoire de ses dépressions. Si
+          le modèle global se trompe à grande échelle, le modèle régional se
+          trompe avec lui. C'est l'une des raisons de la correction décrite
+          plus bas, et de la limite «&nbsp;un seul modèle&nbsp;».
+        </p>
+
+        <h3 id="choix">Pourquoi cette simulation&nbsp;?</h3>
+
+        <p>
+          Chaque simulation a son propre climat&nbsp;: d'une simulation à
+          l'autre, l'Europe se réchauffe plus ou moins vite, les étés sont plus
+          ou moins secs. Le site n'en sert qu'une, le couple {{driving}} et
+          {{regional}} ({{institute}}), choisie parmi sept simulations européennes récentes
+          comparées sur la France&nbsp;:
+        </p>
+
+        <ul>
+          <li>
+            des modèles récents, où les aérosols (les particules de pollution,
+            qui refroidissent) évoluent dans le temps. Les modèles régionaux
+            qui les gardent constants sous-estiment d'environ 0,5&nbsp;°C le
+            réchauffement estival de l'Europe de l'Ouest et centrale sur
+            1980-2022 (Schumacher et al., 2024)&nbsp;;
+          </li>
+          <li>
+            un biais brut faible sur la France&nbsp;: +0,08&nbsp;°C sur les
+            maximales d'été de 2006-2025, contre −1,8&nbsp;°C pour le couple
+            plus ancien qu'utilisait une première version du site&nbsp;;
+          </li>
+          <li>
+            un modèle global retenu par la communauté EURO-CORDEX pour
+            l'Europe (Sobolowski et al., 2023), avec une sensibilité au
+            CO<sub>2</sub> de 3,0&nbsp;°C, dans la fourchette probable du
+            GIEC (2,5 à 4&nbsp;°C), et une circulation d'été (blocages, vents)
+            jugée satisfaisante (Palmer et al., 2023)&nbsp;;
+          </li>
+          <li>
+            un réchauffement régulier des maximales d'été, sans le palier des
+            années 2030 et 2040 de l'autre simulation finaliste.
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 id="trajectoire-simulation">Une trajectoire propre à chaque simulation</h2>
+
+        <p>
+          Une simulation suit son propre rythme de réchauffement, fixé par
+          son modèle global et par son scénario d'émissions. La nôtre a été
+          menée avec des émissions élevées ({{scenario}}{{scenario_level}}),
+          et avec des émissions très élevées. Son réchauffement n'est pas
+          celui que l'on peut attendre avec les politiques climatiques
+          actuelles&nbsp;:
+        </p>
+
+        <ul>
+          <li>
+            <strong>trop lent jusque vers 2050.</strong> Comme toutes les
+            simulations récentes comparées, elle est en retard sur le
+            réchauffement observé en Europe&nbsp;: le niveau que l'Europe a
+            connu en 2016-2025 (E-OBS), elle ne l'atteint que vers 2039 avec
+            des émissions élevées, vers 2043 avec des émissions très
+            élevées&nbsp;;
+          </li>
+          <li>
+            <strong>trop rapide ensuite.</strong> Ses émissions sont plus
+            fortes que celles des politiques actuelles&nbsp;: en 2100, son
+            réchauffement équivaut à un monde à +3,6&nbsp;°C (+4,1&nbsp;°C
+            avec des émissions très élevées), contre +3,0&nbsp;°C attendus.
+          </li>
+        </ul>
+
+        <figure class="doc-figure">
+          <a href="/static/img/doc_simulation.webp">
+            <img
+              src="/static/img/doc_simulation.webp"
+              width="1575"
+              height="720"
+              loading="lazy"
+              alt="Réchauffement mondial de 1976 à 2100. La trajectoire retenue, en bleu, monte de 1,4&nbsp;°C en 2025 à 3,0&nbsp;°C en 2100, dans sa fourchette. La simulation, ramenée à son équivalent mondial, reste un peu sous la trajectoire retenue jusque vers 2055, puis la dépasse&nbsp;: 3,6&nbsp;°C en 2100 avec des émissions élevées, 4,1&nbsp;°C avec des émissions très élevées. Les points observés suivent la trajectoire retenue."
+            />
+          </a>
+          <figcaption>
+            Le réchauffement de la simulation, année par année (celui de
+            l'Europe, lissé sur 21 ans et ramené à son équivalent mondial),
+            face à la trajectoire retenue par le site (médiane, deux chances
+            sur trois et neuf sur dix) et au réchauffement observé. Cliquer
+            pour agrandir.
+          </figcaption>
+        </figure>
+
+        <p>
+          <strong>Le site construit donc sa propre trajectoire.</strong> Il
+          garde les journées de la simulation, avec ses deux scénarios
+          d'émissions, mais il en change l'ordre. Chaque année de la
+          simulation n'est plus repérée par sa date, mais par son niveau de
+          réchauffement&nbsp;: celui de l'Europe, lissé sur 21 ans. Comme
+          l'Europe se réchauffe plus vite que le monde, ce niveau est traduit
+          en réchauffement mondial d'après la médiane des modèles climatiques
+          de l'Atlas du GIEC&nbsp;: l'Europe est vers +2,8&nbsp;°C quand le
+          monde atteint +2&nbsp;°C. Une saison des années 2070 est alors
+          tirée parmi les années de la simulation dont le réchauffement
+          correspond à celui que le monde devrait atteindre dans les années
+          2070, quelle que soit leur date dans la simulation.
+        </p>
+      </section>
+
+      <section>
+        <h2 id="decennies">Quelle trajectoire climatique&nbsp;?</h2>
+
+        <p>
+          Pour montrer la météo
           d'une décennie, il faut d'abord savoir quel réchauffement le monde
           aura atteint. Il dépend avant tout de ce que l'humanité émettra
           encore, que personne ne connaît. Les climatologues explorent donc
@@ -202,31 +392,31 @@
         </figure>
 
         <p>
-          <strong>Quelles années&nbsp;?</strong> Les journées du futur
-          viennent d'une simulation climatique (voir «&nbsp;D'où viennent les
-          journées&nbsp;»), menée avec deux scénarios d'émissions, élevées et
-          très élevées. Chaque année de cette simulation a son propre niveau
-          de réchauffement, celui de l'Europe lissé sur 21 ans. Comme l'Europe
-          se réchauffe plus vite que le monde, ce niveau est traduit en
-          réchauffement mondial d'après la médiane des modèles climatiques de
-          l'Atlas du GIEC&nbsp;: l'Europe est vers +2,8&nbsp;°C quand le monde
-          atteint +2&nbsp;°C. Une année de la simulation n'est donc pas une
-          date&nbsp;: c'est un climat possible, que le monde atteindra plus tôt
-          ou plus tard selon les émissions.
+          <strong>Pourquoi par décennie&nbsp;?</strong> La fourchette
+          s'élargit avec le temps. Dans les années 2070, le monde peut être à
+          +2,1 comme à +3,1&nbsp;°C (deux chances sur trois). Vu
+          autrement&nbsp;: +2,5&nbsp;°C est atteint vers 2071 en médiane, mais
+          deux fois sur trois entre 2053 et 2100. Annoncer le climat d'une
+          année précise n'aurait donc pas de sens. Le site raisonne par
+          décennie, et mêle l'incertitude sur le réchauffement à celle du
+          calendrier&nbsp;: une saison des années 2070 peut venir d'un monde
+          un peu moins chaud ou un peu plus chaud que la médiane, à l'image
+          de ce que l'on sait du climat de cette décennie.
         </p>
 
         <p>
-          <strong>Quelle saison&nbsp;?</strong> Pour une décennie, le site ne
-          choisit pas un réchauffement unique. Il reprend les 841 trajectoires
-          du monde au milieu de la décennie, garde les années de la simulation
-          dont le réchauffement correspond à chacune, et tire une saison au
-          hasard parmi elles. Une année proche des réchauffements les plus
-          probables sort souvent, une année des bords de la fourchette
-          rarement. L'incertitude sur la réponse du climat se mêle ainsi à la
-          variabilité d'une année à l'autre, plus grande qu'elle&nbsp;: une
-          saison des années 2070 vient le plus souvent d'un monde à +2,5 ou
+          <strong>Quelle saison&nbsp;?</strong> Les 841 lancements de FaIR,
+          chacun avec une réponse du climat différente mais plausible, donnent
+          841 réchauffements possibles du monde au milieu de la décennie. Le site écarte les 5&nbsp;% les plus faibles et les
+          5&nbsp;% les plus forts. Pour chacun des autres, il retient les
+          années de la simulation de même réchauffement, à 0,15&nbsp;°C près,
+          puis tire une saison parmi toutes ces années, chacune comptant
+          autant de fois qu'elle correspond à un réchauffement possible. Une
+          année proche des réchauffements les plus probables sort donc
+          souvent, une année des bords de la fourchette rarement. Une saison
+          des années 2070 vient ainsi le plus souvent d'un monde à +2,5 ou
           +3&nbsp;°C, parfois d'un monde à +2 ou +3,5&nbsp;°C. Chaque
-          décennie puise ainsi dans 60 à 100 années de la simulation environ.
+          décennie puise dans 60 à 100 années de la simulation environ.
         </p>
 
         <figure class="doc-figure">
@@ -287,90 +477,47 @@
         </p>
 
         <p>
-          <strong>La météo du futur</strong> vient d'un couple de modèles du
-          programme CORDEX&nbsp;: le modèle global {{driving}} fixe l'état de
-          l'atmosphère à grande échelle, le modèle régional {{regional}}
-          ({{institute}}) le détaille sur l'Europe à 12&nbsp;km. Le scénario
-          d'émissions est le {{scenario}}{{scenario_level}}&nbsp;; pour les
-          climats les plus chauds, la même simulation avec des émissions très
-          élevées est aussi utilisée. Ces journées ne sont pas des
+          <strong>Après 2026, la météo du futur</strong> vient de la
+          simulation décrite plus haut, ses années rangées selon la
+          trajectoire retenue. Ces journées ne sont pas des
           prévisions&nbsp;: ce sont des journées plausibles dans le climat de
-          leur décennie.
-        </p>
-
-        <h3 id="modeles">Un modèle global, un modèle régional</h3>
-
-        <p>
-          <strong>Le modèle global</strong> ({{driving}}) simule toute la
-          Terre&nbsp;: l'atmosphère, l'océan, la glace de mer et les sols, et
-          leurs échanges. C'est lui qui répond à l'évolution des gaz à effet
-          de serre et des aérosols, et qui fixe le réchauffement, les grands
-          courants et la circulation des dépressions et des anticyclones. Son
-          atmosphère est découpée en mailles d'environ 100&nbsp;km de côté
-          (384 sur 192 dans le monde). À cette échelle, les Alpes ne sont
-          qu'un plateau arrondi, la Corse n'existe pas et la Sardaigne tient
-          en deux mailles, et une ville est noyée dans une maille qui couvre une partie de
-          sa région.
+          leur décennie. Elles sont corrigées avant d'être servies (voir
+          ci-dessous).
         </p>
 
         <p>
-          <strong>Pourquoi ne pas tout calculer à 12&nbsp;km&nbsp;?</strong>
-          Diviser la taille des mailles par huit multiplie leur nombre par
-          soixante-quatre, et oblige à avancer le calcul par pas de temps plus
-          courts. Simuler toute la planète, océan compris, sur deux siècles à
-          cette finesse reste hors de portée pour ce type de projections.
+          <strong>L'altitude du lieu.</strong> Les températures sont connues
+          par mailles d'environ 8&nbsp;km de côté. En montagne, la maille peut
+          être bien plus haute qu'une ville de vallée, ou plus basse qu'un
+          sommet. Les températures sont donc ramenées de l'altitude moyenne de
+          la maille à celle du lieu, par un gradient propre à chaque
+          mois&nbsp;: de 2,4&nbsp;°C par kilomètre pour les minimales de
+          janvier à 8,4&nbsp;°C par kilomètre pour les maximales d'avril et de
+          mai. Ces gradients sont estimés sur environ 1&nbsp;600 stations
+          européennes (ECA&amp;D). Ils corrigent la moyenne, pas chaque
+          journée&nbsp;: une inversion de température en fond de vallée reste
+          mal rendue. Les précipitations ne sont pas corrigées de l'altitude.
+          Les deux altitudes sont données sous «&nbsp;D'où viennent ces
+          journées&nbsp;», en bas de la page de résultats.
+        </p>
+      </section>
+
+      <section>
+        <h2 id="correction">La correction du modèle</h2>
+
+        <p>
+          <strong>Pourquoi corriger&nbsp;?</strong> Même à 12&nbsp;km, un
+          modèle n'est pas une station météo. Il a ses biais, propres à
+          chaque lieu et à chaque saison&nbsp;: à Paris, ses nuits de juillet
+          sont trop chaudes de 1,7&nbsp;°C sur 1970-2014. Servies telles
+          quelles, ses journées ne seraient pas comparables à celles du
+          passé, ni aux normales du lieu. La correction rend les journées
+          simulées comparables aux journées observées, sans toucher au
+          réchauffement que simule le modèle.
         </p>
 
         <p>
-          <strong>Le modèle régional</strong> ({{regional}}) ne simule que
-          l'Europe, avec ses abords (Afrique du Nord, Proche-Orient, une
-          partie de l'Atlantique), en mailles de 12&nbsp;km. À ses bords, il
-          reçoit, tout au long de la simulation, l'état de l'atmosphère calculé par le modèle
-          global&nbsp;: vent, température, humidité, pression. Il reçoit aussi
-          la température de la mer. À l'intérieur, il recalcule lui-même la
-          météo, avec un relief, des côtes et des sols bien plus détaillés. C'est la descente d'échelle dynamique, que coordonne le
-          programme CORDEX.
-        </p>
-
-        <figure class="doc-figure">
-          <a href="/static/img/doc_modeles.webp">
-            <img
-              src="/static/img/doc_modeles.webp"
-              width="1575"
-              height="1440"
-              loading="lazy"
-              alt="Quatre cartes de la température moyenne de juillet 2050, simulée, avant correction. En haut à gauche, la Terre vue de l'espace par le modèle global {{driving}}, en mailles d'environ 100&nbsp;km, avec le cadre du domaine européen. En haut à droite, l'Europe vue par le modèle régional {{regional}}, en mailles de 12&nbsp;km, avec un cadre sur les Alpes. En bas, les Alpes, à gauche par le modèle global (quelques grands carrés, entre 14 et 29&nbsp;°C), à droite par le modèle régional (l'arc alpin se dessine, jusqu'à 8&nbsp;°C sur les sommets)."
-            />
-          </a>
-          <figcaption>
-            Température moyenne de juillet 2050, telle que la simulent les deux
-            modèles, avant correction. 1&nbsp;: le modèle global et, encadré,
-            le domaine du modèle régional. 2&nbsp;: le modèle régional, et,
-            encadrées, les Alpes. 3 et 4&nbsp;: les Alpes vues par chacun, avec
-            son propre trait de côte. Cliquer pour agrandir.
-          </figcaption>
-        </figure>
-
-        <p>
-          <strong>Ce que la finesse apporte.</strong> Sur les Alpes, le modèle
-          global donne en juillet 2050 des moyennes de 14 à 29&nbsp;°C&nbsp;;
-          le modèle régional descend à 8&nbsp;°C sur les sommets, dessine les
-          vallées, la plaine du Pô, les côtes de la Ligurie et de
-          l'Adriatique. Les pluies, qui dépendent beaucoup du relief, sont
-          elles aussi mieux placées.
-        </p>
-
-        <p>
-          <strong>Ce qu'elle n'apporte pas.</strong> Le modèle régional hérite
-          du climat d'ensemble du modèle global&nbsp;: son réchauffement, ses
-          saisons plus ou moins sèches, la trajectoire de ses dépressions. Si
-          le modèle global se trompe à grande échelle, le modèle régional se
-          trompe avec lui. C'est l'une des raisons de la correction décrite
-          ci-dessous, et de la limite «&nbsp;un seul modèle&nbsp;».
-        </p>
-
-        <p>
-          <strong>La correction du modèle.</strong> Un modèle climatique a ses
+          Un modèle climatique a ses
           biais&nbsp;: un peu trop froid ici, trop pluvieux là. Chaque grandeur
           simulée est donc corrigée, maille par maille et mois par mois, en
           comparant sur {{calibration}} la distribution des journées du modèle
@@ -416,21 +563,6 @@
           réchauffement.
         </p>
 
-        <p>
-          <strong>L'altitude du lieu.</strong> Les températures sont connues
-          par mailles d'environ 8&nbsp;km de côté. En montagne, la maille peut
-          être bien plus haute qu'une ville de vallée, ou plus basse qu'un
-          sommet. Les températures sont donc ramenées de l'altitude moyenne de
-          la maille à celle du lieu, par un gradient propre à chaque
-          mois&nbsp;: de 2,4&nbsp;°C par kilomètre pour les minimales de
-          janvier à 8,4&nbsp;°C par kilomètre pour les maximales d'avril et de
-          mai. Ces gradients sont estimés sur environ 1&nbsp;600 stations
-          européennes (ECA&amp;D). Ils corrigent la moyenne, pas chaque
-          journée&nbsp;: une inversion de température en fond de vallée reste
-          mal rendue. Les précipitations ne sont pas corrigées de l'altitude.
-          Les deux altitudes sont données sous «&nbsp;D'où viennent ces
-          journées&nbsp;», en bas de la page de résultats.
-        </p>
       </section>
 
       <section>
@@ -776,6 +908,23 @@
             Réchauffement calculé avec le modèle FaIR&nbsp;2.2 et son ensemble
             calibré de 841 membres, par le code de l'article
             (<a href="https://zenodo.org/records/20713582">zenodo.org/records/20713582</a>).
+          </dd>
+
+          <dt>Choix de la simulation</dt>
+          <dd>
+            Schumacher, D.L. et al., 2024&nbsp;: Exacerbated summer European
+            warming not captured by climate models neglecting long-term aerosol
+            changes, <i>Communications Earth &amp; Environment</i>, 5, 182
+            (<a href="https://www.nature.com/articles/s43247-024-01332-8">nature.com</a>)&nbsp;;
+            Sobolowski, S. et al., 2023&nbsp;: EURO-CORDEX CMIP6 GCM Selection
+            &amp; Ensemble Design: Best Practices and Recommendations
+            (<a href="https://doi.org/10.5281/zenodo.7673400">doi:10.5281/zenodo.7673400</a>)&nbsp;;
+            Palmer, T.E. et al., 2023&nbsp;: Performance-based sub-selection of
+            CMIP6 models for impact assessments in Europe, <i>Earth System
+            Dynamics</i>, 14, 457-483
+            (<a href="https://doi.org/10.5194/esd-14-457-2023">doi:10.5194/esd-14-457-2023</a>)&nbsp;;
+            sensibilité au CO<sub>2</sub>&nbsp;: GIEC, AR6, groupe I,
+            tableau 7.SM.5.
           </dd>
 
           <dt>Réchauffement avec les politiques actuelles</dt>
