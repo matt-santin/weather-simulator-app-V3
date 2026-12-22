@@ -2,8 +2,9 @@
 
     ~/Projets_data/VirtualEnv/weather_simulator_v2/bin/python figures/niveaux/doc_correction.py
 
-Écrit web/static/img/doc_correction.webp : températures minimales puis maximales de juillet à la maille 0,1°
-de Paris, en violons (les minimales : biais brut de +1,7 K ; les maximales : brut presque juste).
+Écrit web/static/img/doc_correction.webp : températures minimales de juillet à la maille 0,1° de Paris, en
+violons (biais brut de +1,7 K, le plus fort de l'année à Paris ; les maximales de juillet, presque justes, ont
+été retirées le 22/12/2026).
 - 1970-2014, période de calibration : données passées (E-OBS, groupe era5land du stockage), modèle brut
   (LaCie, cordex/eur12_mpi_010, remappé à 0,1° sans correction) et modèle corrigé (groupe cordex010) ;
 - 2071-2100, SSP3-7.0 : brut et corrigé.
@@ -125,13 +126,12 @@ def panneau(ax, s, titre):
 
 
 def main():
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(10.5, 5.2))
-    panneau(a1, series("tasmin"), "Températures minimales de juillet")
-    panneau(a2, series("tasmax"), "Températures maximales de juillet")
+    fig, a1 = plt.subplots(figsize=(7.5, 5.2))
+    panneau(a1, series("tasmin"), "Températures minimales de juillet à Paris")
     a1.set_ylabel("°C", fontsize=9.5, color=ENCRE)
-    fig.text(0.06, 0.025, "Paris, maille de 0,1°. Point : médiane ; trait : 90 % des journées (centiles 5 à 95) ; "
+    fig.text(0.08, 0.04, "Maille de 0,1°. Point : médiane ; trait : 90 % des journées (centiles 5 à 95) ;\n"
              "flèche : effet de la correction. Futur : scénario d'émissions élevées.", fontsize=8, color=GRIS)
-    fig.subplots_adjust(left=0.06, right=0.98, top=0.88, bottom=0.15, wspace=0.18)
+    fig.subplots_adjust(left=0.08, right=0.98, top=0.88, bottom=0.18)
     webp(fig, "doc_correction.webp")
 
 
