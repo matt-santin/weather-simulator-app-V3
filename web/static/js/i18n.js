@@ -32,6 +32,10 @@ const capital = (text) => String(text).charAt(0).toUpperCase() + String(text).sl
 // the world after, where the Medium scenario of CMIP7 carried past 2100 levels off.
 const DECADES = [2030, 2040, 2050, 2060, 2070, 2080, 2090];
 const climates = (decade, after) => ({ ...Object.fromEntries(DECADES.map((d) => [`d${d}`, decade(d)])), p4: after });
+// "Simulation : 2086, SSP5-8.5": the year of the run of a season of the future,
+// for whoever wants to find it again (22/12/2026, maps and results pages).
+const simulationTag = (year, scenario) =>
+  `Simulation : ${year}, ${String(scenario).replace(/^ssp(\d)(\d)(\d)$/, "SSP$1-$2.$3")}`;
 const decadeOf = (id) => (/^d\d{4}$/.test(String(id)) ? Number(String(id).slice(1)) : null);
 const degrees = (value) => `+${Number(value).toFixed(1).replace(".", ",")} °C`;
 // The warming level a drawn year belongs to (src/app/niveaux.csv), in a sentence.
@@ -431,6 +435,8 @@ export const texts = {
     // A season of a climate of the future, in one short sentence (21/12/2026):
     // what was drawn, in which decade, and the world of the year drawn
     // (its warming level). "Plausible, not a forecast" is the warning bar's to say.
+    // The year of the simulation, small, under the sentence (22/12/2026).
+    model: (year, scenario) => simulationTag(year, scenario),
     levelWhen: (id, level) => (decadeOf(id) && LEVEL_WORLD[level] ? `, ici dans ${LEVEL_WORLD[level]}` : ""),
     levelDrawn: (singular, kind, id, when) =>
       `Un ${singular} ${kind.toLowerCase()} tiré au hasard dans ${texts.climate.levelWindow[id]}${when}.`,
@@ -725,6 +731,8 @@ export const texts = {
       `${season} tiré au hasard dans ${decadeOf(id) ? `les années ${decadeOf(id)}` : "le monde d'après"}` +
       `${decadeOf(id) && LEVEL_WORLD[level] ? `, ici dans ${LEVEL_WORLD[level]}` : ""}.`,
     redraw: "Une autre saison",
+    // The year of the simulation, small, to find a season again (22/12/2026).
+    model: (year, scenario) => simulationTag(year, scenario),
     levelNote: (year, scenario) =>
       `Saison de l'année ${year} de la simulation (${scenarioOf(scenario)}), une des années possibles de ce ` +
       "climat : une météo plausible, pas une prévision.",

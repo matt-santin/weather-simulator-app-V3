@@ -148,6 +148,7 @@ const summaryRank = document.getElementById("summary-rank");
 
 const summaryKind = document.getElementById("summary-kind");
 const summaryKindText = document.getElementById("summary-kind-text");
+const summaryModel = document.getElementById("summary-model");
 const summaryRedraw = document.getElementById("summary-redraw");
 
 /**
@@ -174,6 +175,12 @@ function showKind(config) {
     summaryKindText.textContent = !known
       ? words.levelOnly(epoch.id, when)
       : drawn ? words.levelDrawn(singular, label, epoch.id, when) : words.levelFixed(label, of, when);
+    const year = Number(asked.start.slice(0, 4));
+    const period = config.periods.find((p) => Number(p.start.slice(0, 4)) <= year && year <= Number(p.end.slice(0, 4)));
+    if (period?.scenario) {
+      summaryModel.textContent = words.model(year - (period.shift ?? 0), period.scenario);
+      summaryModel.hidden = false;
+    }
   } else {
     summaryKindText.textContent = drawn
       ? words.drawn(words.seasons[season][0], label, of, epoch.first, epoch.last)

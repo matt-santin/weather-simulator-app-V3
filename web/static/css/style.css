@@ -3723,6 +3723,18 @@ body.maps {
   margin: 0;
 }
 
+/* The year of the simulation of a season of the future: small, for whoever looks for it (22/12/2026). */
+.model-tag {
+  margin: calc(var(--space) * 1) 0 0;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.model-tag[hidden] {
+  display: none;
+}
+
 /* Where the season of a climate of the future was drawn, and another draw (22/12/2026). */
 .maps-draw {
   display: grid;

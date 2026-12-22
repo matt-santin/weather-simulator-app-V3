@@ -67,6 +67,7 @@ const yearField = document.getElementById("maps-year");
 const yearBox = document.getElementById("maps-year-field");
 const drawBox = document.getElementById("maps-draw");
 const drawText = document.getElementById("maps-draw-text");
+const drawModel = document.getElementById("maps-draw-model");
 const redrawButton = document.getElementById("maps-redraw");
 const epochField = document.getElementById("maps-epoch");
 const epochName = document.getElementById("maps-epoch-name");
@@ -408,6 +409,8 @@ function fillYears(season, wanted, not = null) {
   drawBox.hidden = level === null;
   if (level) {
     drawText.textContent = texts.maps.drawn(texts.season[season], level.id, level.levels?.[years[0]]);
+    const model = years.length ? modelOf(season, years[0]) : null;
+    drawModel.textContent = model ? texts.maps.model(model.year, model.scenario) : "";
   }
 }
 
