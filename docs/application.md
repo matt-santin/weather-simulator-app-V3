@@ -603,6 +603,7 @@ Nombre effectif : 1 / somme des poids au carré. Une même année peut apparteni
 
 - Tirage pondéré : `pick(years, weights)` dans `web/static/js/kinds.js`, utilisé par `draw`, `drawAnother` et les tirages sans type.
 - Choix d'une saison commun : `web/static/js/periodform.js` (22/12/2026) : `wireKind` (saison, type, cases record / jour extrême), `wireClimate` (curseur des climats, réchauffement à droite), `drawSeason` (classement `/api/kinds` au lieu, puis tirage), `periodFrame` (forme compacte), `simulationYears` et `simulationPicker`.
+- Accueil : l'été est la saison proposée par défaut, passé et futur (23/12/2026 ; la saison du jour auparavant).
 - Accueil, « Météo future » : curseur 2030 … 2090, « 2200 », sur deux tiers de la largeur, piste colorée par le réchauffement médian (`warmingTrack`) ; à droite, le réchauffement en gros (« +2,6 °C ») et « Réchauffement mondial avec les politiques climatiques actuelles, entre +2,1 °C et +3,1 °C. » ; derrière le « ? », la méthode et l'origine de l'écart (réaction du climat). Fin du XXIIe siècle : « Si les politiques actuelles se prolongent, le réchauffement se stabilise vers +4 °C à la fin du XXIIe siècle. Ce serait le climat durable du monde. »
 - Résultats :
   - phrase sous le titre : « Un été chaud tiré au hasard dans les années 2070, ici dans un monde à +2,5 °C. » (niveau de l'année tirée) ;

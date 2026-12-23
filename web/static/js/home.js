@@ -32,11 +32,14 @@ import {
   DrawRefused, drawSeason as drawOne, fillSeasons as fillSeasonLists, futureClimates, wireClimate, wireKind,
 } from "./periodform.js";
 import { rotate } from "./prompt.js";
-import { rangeOf, seasonOf, yearsFor } from "./season.js";
+import { rangeOf, yearsFor } from "./season.js";
 
 // The year the form opens on, a simulated one: the site exists to show the
 // future. Only a default; the served periods still decide what is refused.
 const DEFAULT_YEAR = 2050;
+
+/** The season both panels open on. */
+const DEFAULT_SEASON = "summer";
 
 const form = document.getElementById("search");
 const place = document.getElementById("lieu");
@@ -283,9 +286,9 @@ function show(mode) {
 }
 
 /** The four names, from the dictionary, in the order it lists them, in both
- * panels. */
+ * panels, on summer whatever the day (23/12/2026: the current season before). */
 function fillSeasons() {
-  fillSeasonLists([seasonPick, kindSeasonPick], seasonOf(today(), Number(latitude.value)));
+  fillSeasonLists([seasonPick, kindSeasonPick], DEFAULT_SEASON);
 }
 
 /** The years of the past on its button, from the observed periods. */
