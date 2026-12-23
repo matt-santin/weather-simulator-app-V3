@@ -21,7 +21,7 @@ Le site en ligne : une instance Scaleway (Paris), Ubuntu 24.04, les stockages su
     serve.next/            envoi en cours (deploy/envoyer.sh donnees)
 ```
 
-Envoyés : `point.zarr` sans `era5/psl` ni `cordex/psl` (jamais lus), `map.zarr`, `places.tsv`, soit environ 79 Go.
+En V2 (en ligne au 23/12/2026) : `point.zarr` sans `era5/psl` ni `cordex/psl` (jamais lus), `map.zarr`, `places.tsv`, `geocode.sqlite`, soit environ 79 Go. En V3 : le contenu de `data/serve_v3`, avec `point585.zarr` et `map585.zarr` en plus, 81,6 Go (« Passage à la V3 », plus bas).
 
 ## Étapes, la première fois
 
@@ -57,23 +57,44 @@ Envoyés : `point.zarr` sans `era5/psl` ni `cordex/psl` (jamais lus), `map.zarr`
 ## Mises à jour
 
 - Code : commit, puis `deploy/envoyer.sh meteo@<adresse> code`.
-- Données : reconstruire `data/serve` sur le Mac, puis `deploy/envoyer.sh meteo@<adresse> donnees`. Seuls les fichiers changés passent ; le site sert l'ancienne version jusqu'à la bascule. Une reconstruction complète change tous les fichiers et demande deux fois la place : agrandir le volume avant, ou supprimer `serve` (site arrêté pendant l'envoi).
+- Données : reconstruire `data/serve` ou `data/niveaux` sur le Mac, supprimer dans `data/serve_v3` les tableaux changés, relancer `python -m src.store.slim`, puis `deploy/envoyer.sh meteo@<adresse> donnees`. Seuls les fichiers changés passent ; le site sert l'ancienne version jusqu'à la bascule. Une reconstruction complète change tous les fichiers et demande deux fois la place : agrandir le volume avant, ou supprimer `serve` (site arrêté pendant l'envoi).
 
 ## Arrêter
 
 - Le site seulement : `ssh root@<adresse> systemctl stop meteo2100` (`start` pour le relancer).
 - Tout : supprimer l'instance, le volume et l'IP dans la console Scaleway. Une instance éteinte n'est plus facturée pour le calcul, mais le volume et l'IP le restent. Rien n'est perdu : le code est sur GitHub, les données sur le Mac et le LaCie.
 
-## Branche `niveaux` (décennies), non déployée
+## Passage à la V3 (décennies), 23/12/2026
 
-Au 22/12/2026, le site en ligne sert `main`. La branche `niveaux` (`docs/application.md`, sections 28 et 29) lit en plus deux stockages SSP5-8.5, hors de `data/serve`, que `deploy/envoyer.sh` n'envoie pas :
+La V3 (`docs/application.md`, sections 28 et 29) lit deux stockages de plus, SSP5-8.5. Tels quels, les stockages pèsent 128 Go, plus que le volume. `src/store/slim.py` en écrit des copies allégées dans `data/serve_v3`, 81,6 Go :
 
-| Stockage | Taille | Rôle |
-|---|---|---|
-| `data/niveaux/point585.zarr` | 33 Go | séries des années SSP5-8.5 (`WSA_STORE585`) |
-| `data/niveaux/map585.zarr` | 7,5 Go | cartes des années SSP5-8.5 (`WSA_MAP_STORE585`) |
+- pas de 0,1 °C (Tx et Tn), 1 % (nébulosité, humidité), 0,1 m/s (vent) ; température moyenne, pluie, rayonnement, pression et eau du sol inchangés ;
+- séries de la simulation à partir de 1990 (SSP3-7.0) et 2026 (SSP5-8.5) ;
+- sans la pression au niveau de la mer de `point.zarr` et `point585.zarr`, jamais lue.
 
-Le volume de 100 Go a 6,5 Go libres : la mise en ligne demande un volume plus grand ou un second volume, et l'envoi de ces deux stockages. Choix à faire avant tout déploiement de la branche.
+La température moyenne et le rayonnement gardent leur pas d'origine : à 0,1 °C, un jour à 0,46 °C voyait sa neige comptée en pluie, et l'eau du sol d'un lieu pouvait s'écarter de 80 points pendant quelques jours ; à 1 W/m², elle s'écartait de 40 points près du cercle polaire en décembre et janvier.
+
+Écarts mesurés avec le code du site, toutes les années servies, 60 lieux (1 500 pour l'eau du sol) :
+
+| Grandeur | Écart entre stockages allégés et d'origine |
+|---|---|
+| Type de ciel | 0,5 à 0,6 % des jours changent de classe ; ciel clair -0,3 point, couvert +0,3 point |
+| Jours à 25, 30 et 35 °C ou plus | +0,2 à +0,6 % |
+| Jours de gel (Tn ≤ 0 °C) | +0,6 à +0,9 % |
+| Neige au sol | aucun |
+| Eau du sol | 0,02 point en moyenne, 1 point au plus |
+| Classe de Köppen des décennies | aucun changement (180 diagrammes) |
+| Étés frais, normaux, chauds | 0,1 % des années reclassées |
+| Cartes de l'été (3 années) | identiques, sauf la nébulosité (0,5 point au plus) |
+
+L'ancienne et la nouvelle version ne tiennent pas ensemble sur le volume. Le site étant peu visité, les données sont remplacées sur place, site arrêté pendant l'envoi (environ 11 h à 2 Mo/s), plutôt que sur un second volume payant :
+
+1. comparer (MD5) les données du serveur à celles du Mac, pour pouvoir y revenir ;
+2. en root : page d'attente (`deploy/maintenance.html`, `error_page` de `deploy/nginx.conf`), nouveau `meteo2100.service`, puis `systemctl stop meteo2100` ;
+3. supprimer `/srv/meteo2100/data/serve` ;
+4. depuis le Mac, sur `main` : `deploy/envoyer.sh meteo@<adresse> tout`, qui relance le site à la fin ; après une coupure, relancer la même commande.
+
+Retour à la V2 : repère git `v2-en-ligne` (commit 6cc6be1, le code en ligne jusqu'au 23/12/2026) et `data/serve` du Mac, ou sa copie du LaCie (`meteo2100_sauvegarde_20261223`), sans `era5/psl` ni `cordex/psl` de `point.zarr`. Son renvoi prend aussi une dizaine d'heures.
 
 ## Limites et journal
 

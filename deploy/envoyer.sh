@@ -14,8 +14,9 @@
 # les copier. Le site continue de lire serve pendant tout l'envoi ; à la fin,
 # serve.next prend sa place et le site est relancé (quelques secondes). Un envoi
 # interrompu reprend où il s'était arrêté : relancer la même commande.
-# Pas envoyés : les tableaux de pression de point.zarr (era5/psl, cordex/psl),
-# que le serveur ne lit jamais (les isobares viennent de map.zarr).
+# Les stockages sont ceux de data/serve_v3, allégés par src/store/slim.py.
+# Un changement complet de données ne tient pas deux fois sur le volume : arrêter
+# le site et supprimer serve avant l'envoi (docs/deploiement.md).
 
 set -euo pipefail
 
@@ -23,7 +24,8 @@ HOTE="${1:?usage : envoyer.sh meteo@<adresse> code|donnees|tout}"
 QUOI="${2:?usage : envoyer.sh meteo@<adresse> code|donnees|tout}"
 DEPOT="$(cd "$(dirname "$0")/.." && pwd)"
 RACINE=/srv/meteo2100
-SERVE="$DEPOT/data/serve"
+SERVE="$DEPOT/data/serve_v3"
+STOCKAGES=(point.zarr map.zarr point585.zarr map585.zarr places.tsv geocode.sqlite)
 
 relancer() {
   ssh "$HOTE" "sudo systemctl restart meteo2100"
@@ -58,10 +60,21 @@ envoyer_code() {
   ssh "$HOTE" "VIRTUAL_ENV=$RACINE/venv uv pip sync -q $RACINE/app/requirements-server.txt"
 }
 
-envoyer_donnees() {
-  for f in point.zarr map.zarr places.tsv geocode.sqlite; do
+verifier_donnees() {
+  SOURCES=()
+  for f in "${STOCKAGES[@]}"; do
     [ -e "$SERVE/$f" ] || { echo "Manque $SERVE/$f" >&2; exit 1; }
+    SOURCES+=("$SERVE/$f")
   done
+  # slim.py écrit « termine » en dernier : sans cette ligne, un tableau peut manquer.
+  tail -n 1 "$SERVE/slim.log" | grep -q "termine" || {
+    echo "Stockages allégés incomplets : relancer python -m src.store.slim" >&2
+    exit 1
+  }
+}
+
+envoyer_donnees() {
+  verifier_donnees
   local lien=()
   if ssh "$HOTE" "test -d $RACINE/data/serve"; then
     lien=(--link-dest="$RACINE/data/serve")
@@ -69,9 +82,7 @@ envoyer_donnees() {
   echo "Données : envoi vers serve.next (reprise possible)..."
   # caffeinate : le Mac ne se met pas en veille pendant l'envoi.
   caffeinate -i rsync -a --delete --partial ${lien[@]+"${lien[@]}"} \
-    --exclude=/point.zarr/era5/psl --exclude=/point.zarr/cordex/psl \
-    "$SERVE/point.zarr" "$SERVE/map.zarr" "$SERVE/places.tsv" "$SERVE/geocode.sqlite" \
-    "$HOTE:$RACINE/data/serve.next/"
+    --exclude=.DS_Store "${SOURCES[@]}" "$HOTE:$RACINE/data/serve.next/"
   echo "Bascule de serve.next en serve..."
   ssh "$HOTE" "set -e; cd $RACINE/data; rm -rf serve.old; \
     if [ -d serve ]; then mv serve serve.old; fi; mv serve.next serve"

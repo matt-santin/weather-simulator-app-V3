@@ -20,6 +20,9 @@ User=meteo
 Group=meteo
 WorkingDirectory=/srv/meteo2100/app
 Environment=WSA_DATA=/srv/meteo2100/data
+# SSP5-8.5 (années les plus chaudes des décennies) : à côté des autres stockages.
+Environment=WSA_STORE585=/srv/meteo2100/data/serve/point585.zarr
+Environment=WSA_MAP_STORE585=/srv/meteo2100/data/serve/map585.zarr
 ExecStart=/srv/meteo2100/venv/bin/uvicorn src.app.api.app:app \
     --host 127.0.0.1 --port 8000 --workers 2 \
     --proxy-headers --forwarded-allow-ips 127.0.0.1 \

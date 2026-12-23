@@ -79,6 +79,8 @@ echo "== 5. Service et nginx"
 install -m 644 "$ICI/meteo2100.service" /etc/systemd/system/meteo2100.service
 systemctl daemon-reload
 systemctl enable meteo2100
+install -d "$RACINE/maintenance"
+install -m 644 "$ICI/maintenance.html" "$RACINE/maintenance/maintenance.html"
 install -m 644 "$ICI/nginx_proxy.conf" /etc/nginx/snippets/meteo2100_proxy.conf
 sed -e "s/REDIRIGES/$REDIRIGES/g" -e "s/DOMAINE/$DOMAINE/g" "$ICI/nginx.conf" \
   > /etc/nginx/sites-available/meteo2100
