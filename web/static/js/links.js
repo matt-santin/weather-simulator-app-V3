@@ -25,7 +25,7 @@ export const MAP_LATITUDE = 50;
 export const SHIFTS = { ssp585: 400 };
 
 /** The first year served at shifted dates: below it, a date is a real one. */
-const SHIFTED_FROM = 2400;
+export const SHIFTED_FROM = 2400;
 
 /** A day moved by whole years: the calendar repeats every 400, 29 February too. */
 export function moveYears(day, years) {

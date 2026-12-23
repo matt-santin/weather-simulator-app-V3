@@ -99,6 +99,10 @@ describe("the dates", () => {
     assert.equal(present.dayLabel("2046-07-14"), "samedi 14/07");
     assert.equal(present.monthLabel("2046-07-14"), "juillet");
     assert.equal(present.fullDate("2046-07-14"), "14 juillet 2046");
+    // SSP5-8.5, served 400 years later: no page writes 2462.
+    assert.equal(present.fullDate("2462-07-14"), "14 juillet");
+    assert.equal(present.monthYear("2462-07-14"), "juillet");
+    assert.equal(present.monthYear("2046-07-14"), "juillet 2046");
   });
 
   it("are read in UTC, wherever the visitor is", () => {

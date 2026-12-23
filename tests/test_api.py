@@ -853,6 +853,9 @@ def test_a_season_of_the_form_is_named_and_other_dates_are_not() -> None:
     from src.app.api import share
     assert share.season_title(date(2075, 6, 21), date(2075, 9, 20)) == "Été 2075"
     assert share.season_title(date(2080, 12, 21), date(2081, 3, 20)) == "Hiver 2080-2081"
+    # SSP5-8.5 is served 400 years later: the year of the simulation is written.
+    assert share.season_title(date(2462, 6, 21), date(2462, 9, 20)) == "Été 2062"
+    assert share.day(date(2462, 7, 1)) == "1er juillet 2062"
     assert share.season_title(date(2075, 6, 21), date(2075, 9, 19)) is None
     assert share.season_title(date(2075, 7, 1), date(2075, 7, 31)) is None
 

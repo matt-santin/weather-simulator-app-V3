@@ -57,6 +57,7 @@ describe("count and heading", () => {
   it("names the season, its years and the place", () => {
     assert.equal(heading("summer", "2063-06-21", "2063-09-20", "Lyon"), "Été 2063 à Lyon");
     assert.equal(heading("winter", "2080-12-21", "2081-03-20", "Grenoble"), "Hiver 2080-2081 à Grenoble");
+    assert.equal(heading("summer", "2462-06-21", "2462-09-20", "Lyon"), "Été 2062 à Lyon");
   });
 });
 

@@ -12,6 +12,7 @@
  */
 
 import { texts } from "./i18n.js";
+import { publicYear } from "./links.js";
 
 const ONE = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const SIGNED = new Intl.NumberFormat("fr-FR", {
@@ -37,8 +38,8 @@ export function count(value) {
 /** The heading: "Été 2063 à Lyon", "Hiver 2080-2081 à Grenoble". */
 export function heading(season, start, end, place, level = null) {
   if (level) return texts.summary.levelHeading(texts.season[season] ?? "", texts.summary.levelNames[level] ?? level, place);
-  const first = start.slice(0, 4);
-  const last = end.slice(0, 4);
+  // The year of the simulation, never the shifted one it is served at (links.js).
+  const [first, last] = [start, end].map((day) => String(publicYear(Number(day.slice(0, 4))).year));
   const years = first === last ? first : `${first}-${last}`;
   return texts.summary.heading(texts.season[season] ?? "", years, place);
 }

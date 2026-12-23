@@ -365,11 +365,16 @@ const settings = loadConfig().then(
     // A season of a warming level: no year anywhere (the bar, the dates, the
     // calendar), the level instead.
     shownLevel = levelOf(config);
+    present.hideYears(shownLevel !== null);
     if (shownLevel) {
-      present.hideYears();
       range.textContent = texts.results.range(present.fullDate(asked.start), present.fullDate(asked.end));
       navSeason.year = null;
       navSeason.label = season ? summaryHeading(season, asked.start, asked.end, "", shownLevel) : null;
+      fillNav(navSeason);
+    } else if (awaitsLevel) {
+      // A climate the config does not know: the dates with their year again.
+      range.textContent = texts.results.range(present.fullDate(asked.start), present.fullDate(asked.end));
+      navSeason.year = season ? seasonYear(season, asked.start, asked.end) : null;
       fillNav(navSeason);
     }
     return config;
@@ -397,6 +402,12 @@ const asked = {
   end: query.get("fin") ?? "",
 };
 
+// The days may arrive before the config, which says whether the address names a
+// level: until then an address with a climate writes its dates without a year
+// (23/12/2026: online, the calendar read "août 2462").
+const awaitsLevel = query.has("epoque");
+present.hideYears(awaitsLevel);
+
 // The ground, before anything is fetched and before the first paint — this is a
 // module, so it runs on the parsed document and the page never shows one season
 // then another. Nothing is written when the range is unusable: the markup
@@ -408,7 +419,7 @@ if (season) document.body.dataset.season = season;
 const navSeason = {
   current: "place",
   season,
-  year: season ? seasonYear(season, asked.start, asked.end) : null,
+  year: season && !awaitsLevel ? seasonYear(season, asked.start, asked.end) : null,
   place: asked.place,
   placeHref: `${window.location.pathname}${window.location.search}`,
   climateHref: `/climats${window.location.search}`,

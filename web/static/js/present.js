@@ -18,6 +18,7 @@
  */
 
 import { texts } from "./i18n.js";
+import { SHIFTED_FROM } from "./links.js";
 
 /** The five classes and the sixth case, which is the absence of one. */
 export const SKY = {
@@ -133,14 +134,17 @@ export function hideYears(hide = true) {
   yearless = hide;
 }
 
+/** A day served at shifted dates (links.js, SHIFTS): its year is never one to write. */
+const hidesYear = (iso) => yearless || Number(iso.slice(0, 4)) >= SHIFTED_FROM;
+
 /** "juillet 2046": the line that opens each month on the calendar. */
 export function monthYear(iso) {
-  return (yearless ? MONTH : MONTH_YEAR).format(new Date(iso));
+  return (hidesYear(iso) ? MONTH : MONTH_YEAR).format(new Date(iso));
 }
 
 /** "14 juillet 2046" — the header, where there is room. */
 export function fullDate(iso) {
-  return (yearless ? DAY_MONTH : FULL).format(new Date(iso));
+  return (hidesYear(iso) ? DAY_MONTH : FULL).format(new Date(iso));
 }
 
 /** "14 juillet 2046", always: a date that is no day of the season (the provenance). */

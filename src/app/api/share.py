@@ -57,8 +57,13 @@ def decimal(value: float, digits: int = 1) -> str:
     return f"{value:.{digits}f}".replace(".", ",")
 
 
+def shown_year(d: date) -> int:
+    """The year of the simulation, never the shifted one it is served at."""
+    return d.year - SHIFT if d.year >= 2400 else d.year
+
+
 def day(d: date) -> str:
-    return f"{d.day}{'er' if d.day == 1 else ''} {MONTHS[d.month - 1]} {d.year}"
+    return f"{d.day}{'er' if d.day == 1 else ''} {MONTHS[d.month - 1]} {shown_year(d)}"
 
 
 def served(day: str | None, scenario: str | None) -> str | None:
@@ -90,7 +95,8 @@ def season_title(start: date, end: date) -> str | None:
     name = SEASONS.get((start.month, start.day))
     if name is None or end.day != 20 or (end.month - start.month) % 12 != 3 or end.year - start.year > 1:
         return None
-    return f"{name} {start.year}" if start.year == end.year else f"{name} {start.year}-{end.year}"
+    first, last = shown_year(start), shown_year(end)
+    return f"{name} {first}" if first == last else f"{name} {first}-{last}"
 
 
 def searched(store: Store, latitude, longitude, start, end, elevation=None):

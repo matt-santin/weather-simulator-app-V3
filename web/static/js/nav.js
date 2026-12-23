@@ -7,6 +7,7 @@
  */
 
 import { texts } from "./i18n.js";
+import { publicYear } from "./links.js";
 
 const context = document.getElementById("nav-context");
 const placeTab = document.getElementById("nav-place");
@@ -14,7 +15,8 @@ const mapTab = document.getElementById("nav-map");
 const climateTab = document.getElementById("nav-climate");
 
 /** "Été 2063", "Hiver 2080-2081": a winter runs into the next year. */
-export function seasonLabel(season, year) {
+export function seasonLabel(season, served) {
+  const { year } = publicYear(served);
   const years = season === "winter" ? `${year}-${year + 1}` : String(year);
   return `${texts.season[season] ?? ""} ${years}`.trim();
 }
