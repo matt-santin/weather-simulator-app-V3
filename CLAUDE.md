@@ -87,7 +87,7 @@ Les variables téléchargées sont les suivantes :
 
 ### Le futur par décennie : trajectoire CMIP7 Medium (décembre 2026)
 
-Depuis le 21/12/2026 (branche `niveaux`), le futur ne se choisit plus par date mais par décennie : années 2030 à 2090, puis « fin du XXIIe siècle » (+4 °C). La date d'un réchauffement ne vient plus du modèle mais du scénario Medium de ScenarioMIP-CMIP7 (politiques climatiques en vigueur en 2025 ; van Vuuren et al. 2026, GMD), réchauffement mondial calculé par FaIR 2.2 (841 membres, code de l'article ; `data/cmip7/PROVENANCE.md`). Chaque année de la simulation (SSP3-7.0 et SSP5-8.5) est rangée par son réchauffement européen ramené au mondial (Atlas du GIEC) ; une saison d'une décennie est tirée parmi ces années, avec un poids qui combine l'incertitude de la réponse du climat (FaIR, centiles 5 à 95) et la variabilité d'une année à l'autre. Détails : `docs/application.md` sections 28 et 29.
+Depuis le 21/12/2026 (en ligne le 23/12/2026), le futur ne se choisit plus par date mais par décennie : années 2030 à 2090, puis « fin du XXIIe siècle » (+4 °C). La date d'un réchauffement ne vient plus du modèle mais du scénario Medium de ScenarioMIP-CMIP7 (politiques climatiques en vigueur en 2025 ; van Vuuren et al. 2026, GMD), réchauffement mondial calculé par FaIR 2.2 (841 membres, code de l'article ; `data/cmip7/PROVENANCE.md`). Chaque année de la simulation (SSP3-7.0 et SSP5-8.5) est rangée par son réchauffement européen ramené au mondial (Atlas du GIEC) ; une saison d'une décennie est tirée parmi ces années, avec un poids qui combine l'incertitude de la réponse du climat (FaIR, centiles 5 à 95) et la variabilité d'une année à l'autre. Détails : `docs/application.md` sections 28 et 29.
 
 ### Météo passée : ERA5
 
@@ -113,7 +113,7 @@ Le site de la V1 est branché sur les données V2 (E-OBS, ERA5-Land et ERA5 1970
 # Téléchargement des données
 
 CORDEX est téléchargé depuis le CDS, une requête par variable et par année ; CORDEX-CMIP6 depuis ESGF, fichier par fichier tels qu'ESGF les découpe ; ERA5 et ERA5-Land depuis Earth Data Hub (DestinE), en horaire, réduits en journalier (jours UTC) sur l'emprise EUR-11 ; E-OBS (validation) depuis KNMI.
-Les données arrivent sur le Mac, puis sont transférées et vérifiées sur le disque externe LaCie (4 To, exFAT), qui n'a pas besoin de rester branché.
+Les données arrivent sur le Mac, puis sont transférées et vérifiées sur le disque externe LaCie (4 To, exFAT), qui n'a pas besoin de rester branché. Un second disque porte le même nom : celui de Time Machine (2 To, APFS), sans les données du projet.
 
 | Fichier | Rôle |
 |---|---|
@@ -159,7 +159,7 @@ Au 02/10/2026, tout est sur le LaCie, vérifié (MD5) et listé dans `data/archi
 - ERA5-Land : 1970-2025, 5 champs journaliers, 280 fichiers, 41,2 Go ;
 - E-OBS v33.0e : 0,25° (dont `pp`, pression au niveau de la mer) et 0,1°, sur le LaCie seulement ;
 - CORDEX-CMIP6 MPI-ESM1-2-HR / ICON-CLM sous SSP5-8.5 (au 10/12/2026) : 2015-2100, 15 variables, 270 fichiers, 215,9 Go, corrigé, sur le LaCie seulement ;
-- stockage de service : 71 Go, aussi sur le Mac, lu par le site local ; pour la branche `niveaux`, en plus `data/niveaux/point585.zarr` (33 Go) et `data/niveaux/map585.zarr` (7,5 Go), sur le Mac.
+- stockages de service (au 25/12/2026) : `data/serve` sur le Mac et le LaCie ; `data/niveaux` (`point585.zarr`, 33 Go ; `map585.zarr`, 7,5 Go) sur le LaCie seulement ; `data/serve_v3` (81,6 Go, allégés) sur le serveur et le LaCie. Sauvegarde : dossier `meteo2100_sauvegarde_20261223` du LaCie. Le site local ne marche plus sans `niveaux` (`docs/deploiement.md`).
 
 Reste seulement sur le Mac : `data/era5/_test` (janvier 1970, tests). `data/cordex/mensuel` (9,7 Go : `tas` et `tasmax` mensuels des simulations CORDEX-CMIP6 comparées pour le choix du modèle, `figures/choix_modele/cmip6_tri.py`) est sur le LaCie seulement depuis le 15/10/2026.
 
@@ -176,7 +176,7 @@ Le site est en ligne à https://meteo2100.fr. Étapes, mises à jour et arrêt :
 | Hébergeur | Scaleway, projet `meteo2100` |
 | Machine | instance DEV1-S (2 vCPU, 2 Go), `fr-par-1`, Ubuntu 24.04, nom `meteo2100` |
 | Adresse | IPv4 flexible 51.15.212.18 |
-| Disques | 20 Go SSD local (système) ; volume Block de 100 Go pour les données (`/srv/meteo2100/data`, 80 Go occupés, 6,5 Go libres) |
+| Disques | 20 Go SSD local (système) ; volume Block de 100 Go pour les données (`/srv/meteo2100/data`, 82 Go occupés, 11 Go libres) |
 | Logiciel | nginx (HTTPS, limites par adresse IP) devant uvicorn (2 processus), service systemd `meteo2100` |
 | Domaines | `meteo2100.fr` adresse principale ; `www.meteo2100.fr`, `meteo2100.eu`, `www.meteo2100.eu` redirigent vers elle (enregistrements A dans Domains & DNS de Scaleway) |
 | HTTPS | Let's Encrypt par certbot, renouvellement automatique, sans adresse e-mail |
@@ -185,7 +185,7 @@ Le site est en ligne à https://meteo2100.fr. Étapes, mises à jour et arrêt :
 
 Le code envoyé est celui du dernier commit (`deploy/envoyer.sh code`). Les dépendances du serveur sont toutes figées dans `requirements-server.txt` et installées par `uv pip sync` : le 05/12/2026, une dépendance indirecte non figée (`opentelemetry-api` 1.46.0) a cassé fastapi au premier démarrage.
 
-Les données ont été envoyées depuis le Mac en 10 heures environ (2 Mo/s en moyenne). Une mise à jour partielle ne transfère que les fichiers changés. Un changement complet de données (nouveau modèle) ne tient pas sur le volume : passer par un second volume temporaire, agrandir le volume (irréversible) ou couper le site pendant l'envoi.
+Les données ont été envoyées depuis le Mac en 10 heures environ le 05/12/2026 (2 Mo/s en moyenne), en 27 minutes le 23/12/2026 (environ 60 Mo/s). Une mise à jour partielle ne transfère que les fichiers changés. Un changement complet de données (nouveau modèle) ne tient pas sur le volume : passer par un second volume temporaire, agrandir le volume (irréversible) ou couper le site pendant l'envoi.
 
 Non retenu :
 - Serverless Containers (V1) : le site lit 80 Go de stockages sur disque ;
@@ -195,7 +195,7 @@ Non retenu :
 - Amsterdam (`nl-ams-1`) : solution de repli quand la console refusait l'IPv4 à Paris ; la création par la ligne de commande (`scw`) a réussi en `fr-par-1` ;
 - instance en IPv6 seule : site inaccessible depuis une partie des réseaux.
 
-Le site en ligne sert `main`. La branche `niveaux` (décennies) n'est ni poussée ni déployée : elle demande 40 Go de stockages SSP5-8.5 en plus, que le volume ne peut pas recevoir (`docs/deploiement.md`). Choix d'infrastructure à faire.
+Le site en ligne sert `main`, qui contient les décennies depuis le 23/12/2026 (V3, branche `niveaux` fusionnée). Il lit des stockages allégés (`data/serve_v3`, 81,6 Go, `src/store/slim.py`), SSP5-8.5 compris. Déroulé, retour à la V2 et emplacement des données : `docs/deploiement.md`.
 
 Reste ouvert : facturation du trafic sortant (question au support sans réponse, à vérifier sur la première facture) ; statistiques de visites (GoAccess sur le journal de nginx recommandé, pas Google Analytics).
 
