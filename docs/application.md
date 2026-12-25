@@ -35,6 +35,8 @@ Limite connue : en vallée étroite, la maille 0,1° la plus proche peut couvrir
 
 `data/serve/point.zarr`, Zarr v3, copie de service des fichiers annuels : il se supprime et se reconstruit à tout moment.
 
+Le site en ligne lit une copie allégée de ce stockage, de celui des cartes et de ceux de SSP5-8.5 (`data/serve_v3`, `src/store/slim.py`) : pas plus grossiers pour certaines grandeurs, simulation à partir de 1990 (SSP3-7.0) et 2026 (SSP5-8.5). Écarts mesurés et emplacement des données : `docs/deploiement.md`.
+
 | Groupe | Contenu | Période | Taille |
 |---|---|---|---|
 | `cordex` | CORDEX corrigé, 7 variables, `psl` et `rsds`, 0,25° | 1970-2100 | 24 Go |
@@ -542,7 +544,7 @@ Depuis le 21/12/2026, le visiteur choisit une décennie (section 29). Les niveau
 ### Années de SSP5-8.5 et adresses
 
 - SSP5-8.5 a son propre stockage (`data/niveaux/point585.zarr`), servi 400 ans plus tard (`SHIFT`, `src/app/store.py`) : 2079 devient 2479 pour les pages et l'API. Le calendrier grégorien se répète tous les 400 ans (années bissextiles et jours de la semaine).
-- Ce décalage n'apparaît plus nulle part (20/12/2026). L'adresse porte l'année de la simulation et le scénario : `debut=2079-06-21&fin=2079-09-20&scenario=ssp585&epoque=p3` ; la carte : `annee=2079&scenario=ssp585`. Conversion : `servedQuery`, `publicQuery`, `publicYear`, `servedYear` dans `web/static/js/links.js` (constante `SHIFTS`, contrôlée contre `SHIFT` par `tests/test_api.py`) ; côté serveur, `share.served`. Une ancienne adresse en 24xx est réécrite à l'ouverture.
+- Ce décalage n'apparaît plus nulle part (20/12/2026). L'adresse porte l'année de la simulation et le scénario : `debut=2079-06-21&fin=2079-09-20&scenario=ssp585&epoque=p3` ; la carte : `annee=2079&scenario=ssp585`. Conversion : `servedQuery`, `publicQuery`, `publicYear`, `servedYear` dans `web/static/js/links.js` (constante `SHIFTS`, contrôlée contre `SHIFT` par `tests/test_api.py`) ; côté serveur, `share.served`. Une ancienne adresse en 24xx est réécrite à l'ouverture. Corrigé le 23/12/2026 : la page de résultats pouvait écrire « août 2462 » quand les journées arrivaient avant `/api/config` ; elle masque désormais l'année dès l'ouverture si l'adresse porte une décennie, et les titres donnent l'année de la simulation.
 - Métadonnées et image de partage d'une saison d'un niveau : « Été, monde à +3,5 °C, à Lyon » (`share.level_name`).
 - « D'où viennent ces journées » : le scénario et la période simulée de la saison servie (`pipeline.grid` selon la période), les années des dates de calibration conservées, l'année de la simulation (« Saison tirée de l'année 2082 de la simulation »). La phrase sur les journées passées ne s'affiche que pour une période qui mêle journées observées et simulées.
 
@@ -631,7 +633,7 @@ Ajout (22/12/2026) : exemple de correction dans « La correction du modèle », 
 
 - Fichiers et textes de niveaux qui ne servent plus au visiteur : `cmip7_medium_dates.csv`, la sortie publique de `paquets.py` et `trajectoires.py`.
 - Calendrier commun SSP3-7.0 / SSP5-8.5 : question encore ouverte (section 28).
-- Mise en ligne : la branche `niveaux` n'est ni poussée ni déployée (le site en ligne sert `main`). Elle lit en plus `data/niveaux/point585.zarr` (33 Go) et `data/niveaux/map585.zarr` (7,5 Go), que `deploy/envoyer.sh` n'envoie pas, alors que le volume du serveur n'a que 6,5 Go libres (`docs/deploiement.md`). Choix d'infrastructure à faire.
+- Mise en ligne : faite le 23/12/2026 (`niveaux` fusionnée dans `main`), avec des stockages allégés, SSP5-8.5 compris (`src/store/slim.py`, `docs/deploiement.md`).
 
 Diagramme climatique par décennie (22/12/2026). Une saison d'une décennie (`?epoque`) n'a plus son diagramme sur les 15 années de la simulation autour de son année, qui n'est pas une date : `/api/climate` reçoit `epoque` et, si l'année de la saison appartient à ce climat, calcule `climate.decade` sur toutes ses années, pondérées comme le tirage (moyenne mensuelle de chaque année, puis moyenne pondérée ; neige au sol hiver par hiver, même méthode du rapport sur 1991-2020). La fenêtre porte `epoch`, et la page la nomme « les années 2070 ». Textes de la méthode (Köppen, neige, provenance) adaptés. Documentation : encadré « En bref », simulation « tirage parmi tant d'autres » (aucune simulation régionale CMIP7), retard masqué par la traduction Europe-monde, limites « Le passage de l'Europe au monde » (ESOTC 2025, Schumacher et al. 2024, Dong et Sutton 2025) et « Deux scénarios mêlés », fin du XXIIe siècle prise en plein réchauffement.
 
