@@ -100,4 +100,5 @@ Retour à la V2 : repère git `v2-en-ligne` (commit 6cc6be1, le code en ligne ju
 
 - nginx : API 10 appels par seconde et par adresse IP (rafale de 40), cartes 2 par seconde (rafale de 12), 20 connexions à la fois ; au-delà, réponse 429.
 - Journal des visites : celui de nginx (`/var/log/nginx/access.log`), un fichier par jour, 14 jours, comme le disent les mentions légales. uvicorn n'en écrit pas.
+- Statistiques de visites : `deploy/stats.sh root@<adresse>`, depuis le Mac. Lit ce journal, affiche visiteurs et résultats par jour et ajoute les totaux quotidiens, sans adresse IP, à `data/stats/visites.csv` (hors git). À lancer au moins tous les 14 jours.
 - Journal du site : `journalctl -u meteo2100`.
